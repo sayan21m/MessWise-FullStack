@@ -103,7 +103,12 @@ export function Login() {
         )}
 
         <div className="divider">or continue with</div>
-        <GoogleButton />
+        <GoogleButton
+          onError={(message) => {
+            setMessage("");
+            setError(message);
+          }}
+        />
         <AuthSwitch prompt="Don't have an account?" to="/register" label="Create account" />
         <SecurityNote />
       </form>
