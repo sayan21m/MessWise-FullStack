@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import {
   ArrowLeft,
@@ -9,6 +9,8 @@ import {
   UserPlus,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext.jsx";
+import { ConfirmDialog } from "../components/ConfirmDialog.jsx";
+import "./MessDetail.css";
 import { getErrorMessage } from "../lib/errors.js";
 import { rememberMessId } from "../lib/messCache.js";
 import {
@@ -28,6 +30,11 @@ import {
 } from "../services/transactionApi.js";
 
 const ROLE_OPTIONS = ["ADMIN", "MEMBER"];
+const TABS = ["transactions", "members"];
+
+function roleLabel(role) {
+  return String(role).toLowerCase().replaceAll("_", " ");
+}
 
 function canManageFinance(role) {
   return role === "ADMIN" || role === "FUND_MANAGER";
@@ -43,7 +50,7 @@ function formatMoney(value) {
 
 function formatDate(value) {
   if (!value) return "—";
-  return new Date(value).toLocaleString();
+  return new Date(value).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
 }
 
 function memberName(member) {
@@ -55,6 +62,11 @@ export function MessDetail() {
   const { messId } = useParams();
   const { user } = useAuth();
   const [tab, setTab] = useState("transactions");
+  const [confirmation, setConfirmation] = useState(null);
+  const tabRefs = useRef({});
+  const ledgerRef = useRef(null);
+  const memberListRef = useRef(null);
+  const amountRef = useRef(null);
   const [membership, setMembership] = useState(null);
   const [members, setMembers] = useState([]);
   const [transactions, setTransactions] = useState([]);
@@ -163,8 +175,6 @@ export function MessDetail() {
   }
 
   async function handleRemoveMember(memberUserId) {
-    if (!window.confirm("Remove this member from the mess?")) return;
-
     setError("");
     setNotice("");
 
@@ -194,6 +204,7 @@ export function MessDetail() {
     setDescription(tx.description || "");
     setOnBehalfUserId("");
     setTab("transactions");
+    amountRef.current?.focus();
   }
 
   async function handleSaveTransaction(event) {
@@ -252,8 +263,6 @@ export function MessDetail() {
   }
 
   async function handleDeleteTransaction(transactionId) {
-    if (!window.confirm("Delete this transaction?")) return;
-
     setError("");
     setNotice("");
 
@@ -273,15 +282,15 @@ export function MessDetail() {
 
   if (loading) {
     return (
-      <div className="app-page">
-        <p className="app-empty">Loading mess…</p>
+      <div className="app-page mess-detail">
+        <p className="app-empty" role="status">Loading mess…</p>
       </div>
     );
   }
 
   if (!membership) {
     return (
-      <div className="app-page">
+      <div className="app-page mess-detail">
         <p className="app-banner app-banner-error" role="alert">
           {error || "Mess not found."}
         </p>
@@ -294,7 +303,7 @@ export function MessDetail() {
   }
 
   return (
-    <div className="app-page">
+    <div className="app-page mess-detail">
       <div className="app-detail-nav">
         <Link to="/app" className="app-text-link">
           <ArrowLeft size={16} aria-hidden="true" />
@@ -302,19 +311,20 @@ export function MessDetail() {
         </Link>
       </div>
 
-      <section className="app-hero app-hero-split">
+      <header className="md-header">
         <div>
-          <span className="welcome-tag">MESS</span>
+          <span className="md-eyebrow">Mess overview</span>
           <h1>{mess?.mess_name}</h1>
-          <p>
-            Code {mess?.mess_code} · Your role {String(role).replaceAll("_", " ")}
-          </p>
+          <div className="md-meta">
+            <span>Mess code <strong>{mess?.mess_code}</strong></span>
+            <span className="md-role">Your role: {roleLabel(role)}</span>
+          </div>
         </div>
-        <div className="balance-block">
+        <div className="md-balance">
           <span>Total balance</span>
           <strong>{formatMoney(balance)}</strong>
         </div>
-      </section>
+      </header>
 
       {error && (
         <p className="app-banner app-banner-error" role="alert">
@@ -327,29 +337,37 @@ export function MessDetail() {
         </p>
       )}
 
-      <div className="app-tabs" role="tablist">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === "transactions"}
-          className={tab === "transactions" ? "is-active" : ""}
-          onClick={() => setTab("transactions")}
-        >
-          Transactions
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === "members"}
-          className={tab === "members" ? "is-active" : ""}
-          onClick={() => setTab("members")}
-        >
-          Members
-        </button>
+      <div className="md-tabs" role="tablist" aria-label="Mess details">
+        {TABS.map((name, index) => (
+          <button
+            key={name}
+            id={`md-tab-${name}`}
+            ref={(node) => { tabRefs.current[name] = node; }}
+            type="button"
+            role="tab"
+            aria-selected={tab === name}
+            aria-controls={`md-panel-${name}`}
+            tabIndex={tab === name ? 0 : -1}
+            onClick={() => setTab(name)}
+            onKeyDown={(event) => {
+              const next = {
+                ArrowRight: (index + 1) % TABS.length,
+                ArrowLeft: (index + TABS.length - 1) % TABS.length,
+                Home: 0,
+                End: TABS.length - 1,
+              }[event.key];
+              if (!Number.isInteger(next)) return;
+              event.preventDefault();
+              setTab(TABS[next]);
+              tabRefs.current[TABS[next]]?.focus();
+            }}
+          >
+            {name === "transactions" ? "Transactions" : "Members"}
+          </button>
+        ))}
       </div>
 
-      {tab === "transactions" && (
-        <>
+      <div className="md-tabpanel" role="tabpanel" id="md-panel-transactions" aria-labelledby="md-tab-transactions" hidden={tab !== "transactions"} tabIndex={0}>
           {financeEnabled && (
             <section className="app-panel">
               <div className="app-panel-head">
@@ -375,6 +393,7 @@ export function MessDetail() {
                 <label>
                   Amount
                   <input
+                    ref={amountRef}
                     type="number"
                     min="0.01"
                     step="0.01"
@@ -438,67 +457,66 @@ export function MessDetail() {
 
           <section className="app-panel">
             <div className="app-panel-head">
-              <h2>All transactions</h2>
+              <h2 tabIndex={-1} ref={ledgerRef}>All transactions</h2>
               <p>Newest first.</p>
             </div>
 
             {transactions.length === 0 ? (
               <p className="app-empty">No transactions yet.</p>
             ) : (
-              <ul className="app-list">
+              <ul className="md-ledger" aria-label="Transaction ledger">
                 {transactions.map((tx) => (
-                  <li key={tx.transaction_id} className="app-list-row app-list-row-stack">
-                    <div>
-                      <strong>
-                        {tx.transaction_type === "CASH_IN" ? "+" : "-"}
-                        {formatMoney(tx.amount)}
-                      </strong>
-                      <span>
-                        {tx.category || "Others"} · {formatDate(tx.transaction_date)}
-                        {tx.description ? ` · ${tx.description}` : ""}
-                      </span>
+                  <li key={tx.transaction_id} className="md-entry">
+                    <div className="md-entry-detail">
+                      <strong>{tx.category || "Others"}</strong>
+                      {tx.description && <p>{tx.description}</p>}
                     </div>
-                    <div className="app-row-actions">
-                      {financeEnabled && (
+                    <time dateTime={tx.transaction_date}>{formatDate(tx.transaction_date)}</time>
+                    <strong className={`md-amount ${tx.transaction_type === "CASH_IN" ? "md-in" : "md-out"}`}>
+                      {tx.transaction_type === "CASH_IN" ? "+" : "−"}{formatMoney(tx.amount)}
+                    </strong>
+                    {financeEnabled && (
+                      <div className="md-actions">
                         <button
                           type="button"
                           className="app-icon-btn"
                           onClick={() => startEdit(tx)}
-                          aria-label="Edit transaction"
+                          aria-label={`Edit transaction: ${tx.category || "Others"}, ${formatMoney(tx.amount)}`}
                         >
                           <Pencil size={16} />
                         </button>
-                      )}
-                      {isAdmin && (
-                        <button
-                          type="button"
-                          className="app-icon-btn danger"
-                          onClick={() => handleDeleteTransaction(tx.transaction_id)}
-                          aria-label="Delete transaction"
-                        >
-                          <Trash2 size={16} />
-                        </button>
-                      )}
-                    </div>
+                        {isAdmin && (
+                          <button
+                            type="button"
+                            className="app-icon-btn danger"
+                            onClick={(event) => setConfirmation({
+                              kind: "transaction", id: tx.transaction_id, opener: event.currentTarget,
+                              detail: `${tx.category || "Others"} · ${formatMoney(tx.amount)} · ${formatDate(tx.transaction_date)}`,
+                            })}
+                            aria-label={`Delete transaction: ${tx.category || "Others"}, ${formatMoney(tx.amount)}`}
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </li>
                 ))}
               </ul>
             )}
           </section>
-        </>
-      )}
+      </div>
 
-      {tab === "members" && (
-        <>
+      <div className="md-tabpanel" role="tabpanel" id="md-panel-members" aria-labelledby="md-tab-members" hidden={tab !== "members"} tabIndex={0}>
           {isAdmin && (
             <section className="app-panel">
               <div className="app-panel-head">
                 <h2>Invite member</h2>
                 <p>Send an email invitation to join this mess.</p>
               </div>
-              <form className="app-inline-form" onSubmit={handleInvite}>
-                <label htmlFor="inviteEmail" className="sr-only">
-                  Email
+              <form className="app-inline-form md-invite" onSubmit={handleInvite}>
+                <label htmlFor="inviteEmail">
+                  Member email
                 </label>
                 <input
                   id="inviteEmail"
@@ -518,15 +536,16 @@ export function MessDetail() {
 
           <section className="app-panel">
             <div className="app-panel-head">
-              <h2>Members</h2>
+              <h2 tabIndex={-1} ref={memberListRef}>Members</h2>
               <p>
                 {isAdmin
-                  ? "Admins can change roles between ADMIN and MEMBER, or remove members."
+                  ? "Manage member roles and access to this mess."
                   : "Member list for this mess."}
               </p>
             </div>
 
-            <ul className="app-list">
+            {sortedMembers.length === 0 && <p className="app-empty">No members to show.</p>}
+            <ul className="app-list md-members">
               {sortedMembers.map((member) => {
                 const memberUserId = member.user_id;
                 const isSelf = memberUserId === user?.user_id;
@@ -545,6 +564,7 @@ export function MessDetail() {
                       {isAdmin && !isSelf ? (
                         <select
                           className="app-select-compact"
+                          aria-label={`Role for ${memberName(member)}`}
                           value={member.role}
                           onChange={(event) =>
                             handleRoleChange(memberUserId, event.target.value)
@@ -552,23 +572,26 @@ export function MessDetail() {
                         >
                           {ROLE_OPTIONS.map((option) => (
                             <option key={option} value={option}>
-                              {option}
+                              {roleLabel(option)}
                             </option>
                           ))}
                           {!ROLE_OPTIONS.includes(member.role) && (
-                            <option value={member.role}>{member.role}</option>
+                            <option value={member.role}>{roleLabel(member.role)}</option>
                           )}
                         </select>
                       ) : (
-                        <span className="app-muted-pill">{member.role}</span>
+                        <span className="app-muted-pill">{roleLabel(member.role)}</span>
                       )}
 
                       {isAdmin && !isSelf && (
                         <button
                           type="button"
                           className="app-icon-btn danger"
-                          onClick={() => handleRemoveMember(memberUserId)}
-                          aria-label="Remove member"
+                          onClick={(event) => setConfirmation({
+                            kind: "member", id: memberUserId, opener: event.currentTarget,
+                            detail: memberName(member),
+                          })}
+                          aria-label={`Remove ${memberName(member)} from mess`}
                         >
                           <UserMinus size={16} />
                         </button>
@@ -579,7 +602,21 @@ export function MessDetail() {
               })}
             </ul>
           </section>
-        </>
+      </div>
+      {confirmation && (
+        <ConfirmDialog
+          title={confirmation.kind === "member" ? "Remove member?" : "Delete transaction?"}
+          description={confirmation.kind === "member"
+            ? `${confirmation.detail} will lose access to this mess.`
+            : `${confirmation.detail}. This transaction will be permanently deleted.`}
+          confirmLabel={confirmation.kind === "member" ? "Remove member" : "Delete transaction"}
+          opener={confirmation.opener}
+          fallbackRef={confirmation.kind === "member" ? memberListRef : ledgerRef}
+          onConfirm={() => confirmation.kind === "member"
+            ? handleRemoveMember(confirmation.id)
+            : handleDeleteTransaction(confirmation.id)}
+          onDismiss={() => setConfirmation(null)}
+        />
       )}
     </div>
   );

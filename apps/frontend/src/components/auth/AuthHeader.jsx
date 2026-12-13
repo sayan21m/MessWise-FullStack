@@ -1,9 +1,9 @@
 export function AuthHeader({ tag, title, subtitle }) {
   return (
-    <>
+    <header className="auth-header">
       <div className="welcome-tag">{tag}</div>
-      <h2>{title}</h2>
+      <h1>{title}</h1>
       <p className="subtitle">{subtitle}</p>
-    </>
+    </header>
   );
 }

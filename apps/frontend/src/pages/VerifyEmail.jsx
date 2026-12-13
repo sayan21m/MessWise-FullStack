@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { AuthHeader } from "../components/auth/AuthHeader";
+import { AuthFeedback } from "../components/auth/AuthFeedback";
 import { AuthLayout } from "../components/auth/AuthLayout";
 import { verifyEmail } from "../services/authApi.js";
 import { getErrorMessage } from "../lib/errors.js";
@@ -40,19 +41,16 @@ export function VerifyEmail() {
       <div className="login-form">
         <AuthHeader
           tag="EMAIL VERIFICATION"
-          title="Verify email"
-          subtitle="Confirm your address to unlock MessWise."
+          title="Verify your email"
+          subtitle="Email verification confirms your address before you sign in."
         />
 
-        <p
-          className={`form-message ${status === "error" || status === "missing" ? "form-message-error" : ""}`}
-          role="status"
-        >
+        <AuthFeedback tone={status === "missing" ? "error" : status}>
           {message}
-        </p>
+        </AuthFeedback>
 
         <div className="auth-switch">
-          <Link to="/">Back to login</Link>
+          <Link to="/">Back to sign in</Link>
         </div>
       </div>
     </AuthLayout>

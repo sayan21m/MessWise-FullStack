@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { AuthHeader } from "../components/auth/AuthHeader";
+import { AuthFeedback } from "../components/auth/AuthFeedback";
 import { AuthLayout } from "../components/auth/AuthLayout";
 import { PrimaryButton } from "../components/auth/PrimaryButton";
 import { useAuth } from "../context/AuthContext.jsx";
@@ -56,25 +57,18 @@ export function AcceptInvitation() {
       <div className="login-form">
         <AuthHeader
           tag="MESS INVITATION"
-          title="Join a mess"
+          title="Join your mess"
           subtitle="Accept your invitation to start managing meals and funds together."
         />
 
-        {message && (
-          <p
-            className={`form-message ${status === "error" ? "form-message-error" : ""}`}
-            role="status"
-          >
-            {message}
-          </p>
-        )}
+        {message && <AuthFeedback tone={status}>{message}</AuthFeedback>}
 
         <PrimaryButton type="button" loading={loading} disabled={!token} onClick={handleAccept}>
-          {isAuthenticated ? "Accept invitation" : "Sign in to accept"}
+          {loading ? "Accepting invitation…" : isAuthenticated ? "Accept invitation" : "Sign in to accept"}
         </PrimaryButton>
 
         <div className="auth-switch">
-          <Link to={isAuthenticated ? "/app" : "/"}>Back</Link>
+          <Link to={isAuthenticated ? "/app" : "/"}>{isAuthenticated ? "Back to dashboard" : "Back to sign in"}</Link>
         </div>
       </div>
     </AuthLayout>

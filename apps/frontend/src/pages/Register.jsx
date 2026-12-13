@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Lock, Mail, User } from "lucide-react";
 import { AuthHeader } from "../components/auth/AuthHeader";
+import { AuthFeedback } from "../components/auth/AuthFeedback";
 import { AuthLayout } from "../components/auth/AuthLayout";
 import { AuthSwitch, SecurityNote } from "../components/auth/AuthFooter";
 import { Field } from "../components/auth/Field";
@@ -60,7 +61,7 @@ export function Register() {
     <AuthLayout>
       <form className="login-form" onSubmit={handleSubmit}>
         <AuthHeader
-          tag="CREATE ACCOUNT"
+          tag="GET STARTED"
           title="Create your account"
           subtitle="Enter your details to get started with MessWise."
         />
@@ -127,27 +128,19 @@ export function Register() {
           I agree to the terms and privacy policy
         </label>
 
-        <PrimaryButton loading={loading}>Register</PrimaryButton>
+        <PrimaryButton loading={loading}>{loading ? "Creating account…" : "Create account"}</PrimaryButton>
 
-        {error && (
-          <p className="form-message form-message-error" role="alert">
-            {error}
-          </p>
-        )}
-        {message && (
-          <p className="form-message" role="status">
-            {message}
-          </p>
-        )}
+        {error && <AuthFeedback tone="error">{error}</AuthFeedback>}
+        {message && <AuthFeedback>{message}</AuthFeedback>}
 
-        <div className="divider">or continue with</div>
+        <div className="divider">or</div>
         <GoogleButton
           onError={(message) => {
             setMessage("");
             setError(message);
           }}
         />
-        <AuthSwitch prompt="Already have an account?" to="/" label="Login" />
+        <AuthSwitch prompt="Already have an account?" to="/" label="Sign in" />
         <SecurityNote />
       </form>
     </AuthLayout>

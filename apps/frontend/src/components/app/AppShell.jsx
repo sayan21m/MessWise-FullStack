@@ -8,6 +8,7 @@ export function AppShell() {
 
   return (
     <div className="app-shell">
+      <a className="app-skip" href="#workspace">Skip to workspace</a>
       <header className="app-topbar">
         <Link to="/app" className="app-brand">
           <span className="app-brand-icon">
@@ -18,7 +19,7 @@ export function AppShell() {
           </span>
         </Link>
 
-        <nav className="app-nav">
+        <nav className="app-nav" aria-label="Workspace navigation">
           <NavLink to="/app" end>
             My messes
           </NavLink>
@@ -26,8 +27,8 @@ export function AppShell() {
 
         <div className="app-user">
           <div className="app-user-meta">
-            <strong>{fullName || "Member"}</strong>
-            <span>{user?.mail}</span>
+            <strong title={fullName}>{fullName || "Member"}</strong>
+            <span title={user?.mail}>{user?.mail}</span>
           </div>
           <button type="button" className="app-logout" onClick={logout}>
             <LogOut size={16} aria-hidden="true" />
@@ -36,7 +37,7 @@ export function AppShell() {
         </div>
       </header>
 
-      <main className="app-main">
+      <main className="app-main" id="workspace" tabIndex={-1}>
         <Outlet />
       </main>
     </div>
