@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { Lock, Mail } from "lucide-react";
 import { AuthHeader } from "../components/auth/AuthHeader";
 import { AuthLayout } from "../components/auth/AuthLayout";
@@ -6,22 +7,44 @@ import { AuthSwitch, SecurityNote } from "../components/auth/AuthFooter";
 import { Field } from "../components/auth/Field";
 import { GoogleButton } from "../components/auth/GoogleButton";
 import { PrimaryButton } from "../components/auth/PrimaryButton";
+import { useAuth } from "../context/AuthContext.jsx";
+import { getErrorMessage } from "../lib/errors.js";
 
 export function Login() {
+  const { login } = useAuth();
+  const navigate = useNavigate();
+  const location = useLocation();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [remember, setRemember] = useState(false);
   const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
+    setMessage("");
+    setError("");
 
     if (!email.trim() || !password) {
-      setMessage("Please enter your login credentials.");
+      setError("Please enter your login credentials.");
       return;
     }
 
-    setMessage("Form submitted. Backend authentication is not connected yet.");
+    setLoading(true);
+
+    try {
+      await login(email.trim(), password);
+      if (!remember) {
+        // Session still uses localStorage for API auth; remember is UI-only for now.
+      }
+      const redirectTo = location.state?.from || "/app";
+      navigate(redirectTo, { replace: true });
+    } catch (err) {
+      setError(getErrorMessage(err, "Unable to sign in."));
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
@@ -66,8 +89,13 @@ export function Login() {
           <a href="/forgot-password">Forgot password?</a>
         </div>
 
-        <PrimaryButton>Login</PrimaryButton>
+        <PrimaryButton loading={loading}>Login</PrimaryButton>
 
+        {error && (
+          <p className="form-message form-message-error" role="alert">
+            {error}
+          </p>
+        )}
         {message && (
           <p className="form-message" role="status">
             {message}
