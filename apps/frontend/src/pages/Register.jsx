@@ -141,7 +141,12 @@ export function Register() {
         )}
 
         <div className="divider">or continue with</div>
-        <GoogleButton />
+        <GoogleButton
+          onError={(message) => {
+            setMessage("");
+            setError(message);
+          }}
+        />
         <AuthSwitch prompt="Already have an account?" to="/" label="Login" />
         <SecurityNote />
       </form>

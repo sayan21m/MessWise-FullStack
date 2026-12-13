@@ -324,6 +324,31 @@
   }
 }
 
+.google-login-wrap {
+  position: relative;
+  width: 100%;
+}
+
+.google-login-wrap.is-busy {
+  opacity: 0.75;
+  pointer-events: none;
+}
+
+.google-login-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  opacity: 0.02;
+}
+
+.google-login-overlay > div,
+.google-login-overlay iframe {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+}
+
 .google-login-btn {
   width: 100%;
   height: var(--control-height);

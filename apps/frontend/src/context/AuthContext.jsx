@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useMemo, useState } from "react";
 import { authStorage } from "../services/api.js";
-import { loginUser, registerUser } from "../services/authApi.js";
+import { googleLogin, loginUser, registerUser } from "../services/authApi.js";
 
 const AuthContext = createContext(null);
 
@@ -23,6 +23,15 @@ export function AuthProvider({ children }) {
     [applySession]
   );
 
+  const loginWithGoogle = useCallback(
+    async (idToken) => {
+      const response = await googleLogin(idToken);
+      applySession(response.accessToken, response.user);
+      return response;
+    },
+    [applySession]
+  );
+
   const register = useCallback(async (payload) => registerUser(payload), []);
 
   const logout = useCallback(() => {
@@ -37,11 +46,12 @@ export function AuthProvider({ children }) {
       token,
       isAuthenticated: Boolean(token && user),
       login,
+      loginWithGoogle,
       register,
       logout,
       applySession,
     }),
-    [user, token, login, register, logout, applySession]
+    [user, token, login, loginWithGoogle, register, logout, applySession]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
