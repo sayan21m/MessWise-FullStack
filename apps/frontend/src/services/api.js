@@ -21,7 +21,11 @@ function resolveApiBaseUrl() {
     return `http://localhost:3000${API_PREFIX}`;
   }
 
-  throw new Error("VITE_API_URL is required in production.");
+  // Do not throw at module load — that whitescreens the whole app on Vercel.
+  console.error(
+    "VITE_API_URL is missing. Set it in Vercel Project Settings → Environment Variables."
+  );
+  return "";
 }
 
 const api = axios.create({
@@ -29,6 +33,12 @@ const api = axios.create({
 });
 
 api.interceptors.request.use((config) => {
+  if (!config.baseURL) {
+    return Promise.reject(
+      new Error("API URL is not configured. Set VITE_API_URL in the deployment environment.")
+    );
+  }
+
   const token = localStorage.getItem(TOKEN_KEY);
 
   if (token) {
