@@ -12,11 +12,12 @@ export function PrimaryButton({
       type={type}
       className="login-button"
       disabled={disabled || loading}
+      aria-busy={loading}
       onClick={onClick}
     >
       {children}
       {loading ? (
-        <LoaderCircle size={18} className="spin" aria-hidden="true" />
+        <LoaderCircle size={18} className="auth-spin" aria-hidden="true" />
       ) : (
         <ArrowRight size={18} aria-hidden="true" />
       )}

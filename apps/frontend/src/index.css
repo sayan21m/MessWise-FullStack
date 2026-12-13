@@ -11,6 +11,43 @@
   --color-brand-soft: #e8f6ee;
   --color-danger: #9b1c1c;
   --color-danger-soft: #fdecec;
+  --color-secondary: #36453b;
+  --color-surface: #fff;
+  --color-field: #fcfdfc;
+  --color-soft: #f1f5f2;
+}
+
+:root {
+  --space-1: .25rem;
+  --space-2: .5rem;
+  --space-3: .75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --radius-control: .75rem;
+  --radius-panel: 1rem;
+  --control-height: 2.875rem;
+  --shadow-panel: 0 2px 6px rgba(27, 67, 46, .06);
+  --type-title: clamp(1.6rem, 3vw, 2.125rem);
+  --type-section: 1.125rem;
+  --type-body: .9375rem;
+  --type-label: .8125rem;
+  --text-supporting: var(--color-secondary);
+  --feedback-bg: var(--color-brand-soft);
+  --feedback-text: var(--color-brand-dark);
+  --page-width: 70rem;
+  --page-gutter: clamp(1rem, 3vw, 2rem);
+}
+
+:is(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 3px solid var(--color-brand-dark);
+  outline-offset: 3px;
+}
+
+button:disabled { cursor: not-allowed; opacity: .7; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
 
 html,

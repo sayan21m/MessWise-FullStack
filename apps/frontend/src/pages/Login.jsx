@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Lock, Mail } from "lucide-react";
 import { AuthHeader } from "../components/auth/AuthHeader";
+import { AuthFeedback } from "../components/auth/AuthFeedback";
 import { AuthLayout } from "../components/auth/AuthLayout";
 import { AuthSwitch, SecurityNote } from "../components/auth/AuthFooter";
 import { Field } from "../components/auth/Field";
@@ -53,7 +54,7 @@ export function Login() {
         <AuthHeader
           tag="WELCOME BACK"
           title="Sign in"
-          subtitle="Enter your credentials to access your account."
+          subtitle="Sign in to see your meals, payments and mess updates."
         />
 
         <Field
@@ -89,20 +90,12 @@ export function Login() {
           <a href="/forgot-password">Forgot password?</a>
         </div>
 
-        <PrimaryButton loading={loading}>Login</PrimaryButton>
+        <PrimaryButton loading={loading}>{loading ? "Signing in…" : "Sign in"}</PrimaryButton>
 
-        {error && (
-          <p className="form-message form-message-error" role="alert">
-            {error}
-          </p>
-        )}
-        {message && (
-          <p className="form-message" role="status">
-            {message}
-          </p>
-        )}
+        {error && <AuthFeedback tone="error">{error}</AuthFeedback>}
+        {message && <AuthFeedback>{message}</AuthFeedback>}
 
-        <div className="divider">or continue with</div>
+        <div className="divider">or</div>
         <GoogleButton
           onError={(message) => {
             setMessage("");

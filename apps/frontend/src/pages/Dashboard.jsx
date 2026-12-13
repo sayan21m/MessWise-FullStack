@@ -1,12 +1,16 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowRight, MailPlus, Plus, Users } from "lucide-react";
+import { ArrowRight, Mail, Plus, Users } from "lucide-react";
 import { getErrorMessage } from "../lib/errors.js";
 import { rememberMessId, withResolvedMessId } from "../lib/messCache.js";
 import { createMess, listInvitations, listMesses } from "../services/messApi.js";
+import "./Dashboard.css";
 
 function formatRole(role) {
-  return String(role || "MEMBER").replaceAll("_", " ");
+  return String(role || "MEMBER")
+    .toLowerCase()
+    .replaceAll("_", " ")
+    .replace(/^./, (c) => c.toUpperCase());
 }
 
 export function Dashboard() {
@@ -16,7 +20,7 @@ export function Dashboard() {
   const [messName, setMessName] = useState("");
   const [loading, setLoading] = useState(true);
   const [creating, setCreating] = useState(false);
-  const [acceptingId, setAcceptingId] = useState(null);
+  const [loadError, setLoadError] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -40,7 +44,7 @@ export function Dashboard() {
         setInvitations(inviteList);
       } catch (err) {
         if (!active) return;
-        setError(getErrorMessage(err, "Unable to load your messes."));
+        setLoadError(getErrorMessage(err, "Unable to load your messes and invitations."));
       } finally {
         if (active) setLoading(false);
       }
@@ -76,137 +80,168 @@ export function Dashboard() {
     }
   }
 
-  function handleAccept(invitation) {
-    setAcceptingId(invitation.invitation_id);
+  function showJoinInstructions() {
     setError("");
     setNotice("Open the invitation link from your email to accept this invite.");
-    setAcceptingId(null);
   }
 
-  return (
-    <div className="app-page">
-      <section className="app-hero">
-        <div>
-          <span className="welcome-tag">DASHBOARD</span>
-          <h1>Your messes</h1>
-          <p>Create a mess, manage members, and track cash in and cash out.</p>
-        </div>
-      </section>
+  const createPanel = (
+    <section className="app-panel" aria-labelledby="create-heading">
+      <header className="app-panel-head">
+        <h2 id="create-heading">Create a mess</h2>
+        <p>Start a new shared kitchen and become its admin.</p>
+      </header>
+      <form className="app-inline-form dashboard-form" onSubmit={handleCreate} aria-busy={creating}>
+        <label htmlFor="messName">Mess name</label>
+        <input
+          id="messName"
+          value={messName}
+          onChange={(event) => setMessName(event.target.value)}
+          placeholder="e.g. North Hostel Mess"
+          minLength={3}
+          maxLength={50}
+          required
+        />
+        {error && (
+          <p className="app-banner app-banner-error" role="alert">
+            {error}
+          </p>
+        )}
+        <button type="submit" className="app-primary" disabled={creating}>
+          <Plus size={16} aria-hidden="true" />
+          {creating ? "Creating…" : "Create mess"}
+        </button>
+      </form>
+    </section>
+  );
 
-      {error && (
-        <p className="app-banner app-banner-error" role="alert">
-          {error}
+  const hasMesses = messes.length > 0;
+  const invitesPanel = (
+    <section className="app-panel" aria-labelledby="invites-heading">
+      <header className="app-panel-head">
+        <h2 id="invites-heading">
+          {hasMesses || invitations.length ? "Pending invitations" : "Join a mess"}
+        </h2>
+        <p>Use the invitation link from your mess admin to join.</p>
+      </header>
+      {invitations.length === 0 ? (
+        <p className="dashboard-empty">
+          <Mail size={18} aria-hidden="true" />
+          No pending invitations.
         </p>
-      )}
-      {notice && (
-        <p className="app-banner" role="status">
-          {notice}
-        </p>
-      )}
-
-      <section className="app-panel">
-        <div className="app-panel-head">
-          <h2>Create a mess</h2>
-          <p>Start a new shared kitchen and become its admin.</p>
-        </div>
-        <form className="app-inline-form" onSubmit={handleCreate}>
-          <label htmlFor="messName" className="sr-only">
-            Mess name
-          </label>
-          <input
-            id="messName"
-            value={messName}
-            onChange={(event) => setMessName(event.target.value)}
-            placeholder="e.g. North Hostel Mess"
-            minLength={3}
-            maxLength={50}
-            required
-          />
-          <button type="submit" className="app-primary" disabled={creating}>
-            <Plus size={16} aria-hidden="true" />
-            {creating ? "Creating…" : "Create mess"}
-          </button>
-        </form>
-      </section>
-
-      <section className="app-panel">
-        <div className="app-panel-head">
-          <h2>Pending invitations</h2>
-          <p>Invites sent to your account. Use the email link to join.</p>
-        </div>
-
-        {loading ? (
-          <p className="app-empty">Loading invitations…</p>
-        ) : invitations.length === 0 ? (
-          <p className="app-empty">No pending invitations.</p>
-        ) : (
-          <ul className="app-list">
-            {invitations.map((invite) => (
-              <li key={invite.invitation_id} className="app-list-row">
+      ) : (
+        <ul className="dashboard-list">
+          {invitations.map((invite) => {
+            const sender = [invite.invited_by?.first_name, invite.invited_by?.last_name]
+              .filter(Boolean)
+              .join(" ");
+            return (
+              <li key={invite.invitation_id} className="dashboard-item">
                 <div>
                   <strong>{invite.mess?.mess_name || "Mess invite"}</strong>
-                  <span>
-                    From {invite.invited_by?.first_name} {invite.invited_by?.last_name} · code{" "}
-                    {invite.mess?.mess_code}
-                  </span>
+                  {sender && <p>From {sender}</p>}
+                  {invite.mess?.mess_code && <p>Code: {invite.mess.mess_code}</p>}
                 </div>
                 <button
                   type="button"
                   className="app-secondary"
-                  disabled={acceptingId === invite.invitation_id}
-                  onClick={() => handleAccept(invite)}
+                  onClick={showJoinInstructions}
+                  aria-label={`How to join ${invite.mess?.mess_name || "this mess"}`}
                 >
-                  <MailPlus size={16} aria-hidden="true" />
                   How to join
                 </button>
               </li>
-            ))}
-          </ul>
-        )}
-      </section>
+            );
+          })}
+        </ul>
+      )}
+      {notice && (
+        <p className="app-banner dashboard-notice" role="status">
+          {notice}
+        </p>
+      )}
+    </section>
+  );
 
-      <section className="app-panel">
-        <div className="app-panel-head">
-          <h2>Joined messes</h2>
-          <p>Open a mess to manage members and transactions.</p>
+  const joinedPanel = (
+    <section className="app-panel" aria-labelledby="joined-heading">
+      <header className="app-panel-head">
+        <h2 id="joined-heading">Joined messes</h2>
+        <p>Open a mess to manage members and transactions.</p>
+      </header>
+      <ul className="dashboard-list">
+        {messes.map((mess) => {
+          const messId = mess.mess_id;
+          const key = messId || mess.membership_id || mess.mess_code;
+
+          return (
+            <li key={key} className="dashboard-item">
+              <span className="dashboard-icon">
+                <Users size={20} aria-hidden="true" />
+              </span>
+              <div>
+                <strong>{mess.mess_name}</strong>
+                <p>
+                  {formatRole(mess.role)}
+                  {mess.mess_code ? ` · Code: ${mess.mess_code}` : ""}
+                </p>
+              </div>
+              {messId ? (
+                <Link
+                  to={`/app/messes/${messId}`}
+                  className="app-primary"
+                  aria-label={`Open ${mess.mess_name}`}
+                >
+                  Open
+                  <ArrowRight size={16} aria-hidden="true" />
+                </Link>
+              ) : (
+                <small className="dashboard-unavailable">Mess link unavailable</small>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+
+  return (
+    <div className="app-page dashboard">
+      <header className="app-hero">
+        <h1>Your messes</h1>
+        <p>
+          {!loading && !loadError && !hasMesses
+            ? "You haven’t joined a mess yet. Create one or join with an invitation."
+            : "Your shared kitchens and invitations, all in one place."}
+        </p>
+      </header>
+      {loading || loadError ? (
+        <div className="dashboard-stack">
+          {loadError ? (
+            <p className="app-banner app-banner-error" role="alert">
+              {loadError}
+            </p>
+          ) : (
+            <p className="app-panel dashboard-loading" role="status">
+              Loading your messes and invitations…
+            </p>
+          )}
+          {createPanel}
         </div>
-
-        {loading ? (
-          <p className="app-empty">Loading messes…</p>
-        ) : messes.length === 0 ? (
-          <p className="app-empty">You have not joined any mess yet.</p>
-        ) : (
-          <ul className="app-list">
-            {messes.map((mess) => {
-              const messId = mess.mess_id;
-              const key = messId || mess.membership_id || mess.mess_code;
-
-              return (
-                <li key={key} className="app-list-row">
-                  <div>
-                    <strong>{mess.mess_name}</strong>
-                    <span>
-                      {formatRole(mess.role)}
-                      {mess.mess_code ? ` · ${mess.mess_code}` : ""}
-                    </span>
-                  </div>
-                  {messId ? (
-                    <Link to={`/app/messes/${messId}`} className="app-secondary">
-                      Open
-                      <ArrowRight size={16} aria-hidden="true" />
-                    </Link>
-                  ) : (
-                    <span className="app-muted-pill">
-                      <Users size={14} aria-hidden="true" />
-                      Open after create or invite accept
-                    </span>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
+      ) : hasMesses ? (
+        <div className="dashboard-grid">
+          {joinedPanel}
+          <div className="dashboard-stack">
+            {invitesPanel}
+            {createPanel}
+          </div>
+        </div>
+      ) : (
+        <div className="dashboard-grid dashboard-onboarding">
+          {invitations.length ? invitesPanel : createPanel}
+          {invitations.length ? createPanel : invitesPanel}
+        </div>
+      )}
     </div>
   );
 }

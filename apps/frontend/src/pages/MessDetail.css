@@ -1,0 +1,204 @@
+.mess-detail {
+  min-width: 0;
+  gap: var(--space-4);
+  overflow-wrap: anywhere;
+}
+
+.mess-detail .md-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(12rem, auto);
+  align-items: center;
+  gap: var(--space-4);
+  padding: clamp(1rem, 3vw, 2rem);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-panel);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-panel);
+}
+
+.mess-detail .md-eyebrow,
+.mess-detail .md-balance span {
+  font-size: var(--type-label);
+  font-weight: 650;
+  color: var(--color-brand-dark);
+}
+
+.mess-detail .md-header h1 {
+  margin: var(--space-1) 0 var(--space-3);
+  font-size: var(--type-title);
+  font-weight: 750;
+  line-height: 1.15;
+  letter-spacing: -.035em;
+}
+
+.mess-detail .md-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  color: var(--text-supporting);
+  font-size: var(--type-label);
+}
+
+.mess-detail .md-role {
+  background: var(--color-soft);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-control);
+}
+
+.mess-detail .md-balance {
+  display: grid;
+  min-width: 0;
+  gap: var(--space-1);
+  border-radius: var(--radius-control);
+  padding: var(--space-4) var(--space-6);
+  background: var(--color-brand-soft);
+  color: var(--color-brand-dark);
+}
+
+.mess-detail .md-balance strong {
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.mess-detail .md-tabs {
+  display: flex;
+  gap: var(--space-4);
+  border-bottom: 1px solid var(--color-line);
+}
+
+.mess-detail .md-tabs button {
+  min-height: var(--control-height);
+  cursor: pointer;
+  border-bottom: 3px solid transparent;
+  padding-inline: var(--space-2);
+  font-size: var(--type-body);
+  font-weight: 650;
+  color: var(--text-supporting);
+}
+
+.mess-detail .md-tabs button[aria-selected="true"] {
+  border-bottom-color: var(--color-brand);
+  color: var(--color-brand-dark);
+}
+
+.mess-detail .md-tabpanel:not([hidden]) {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.mess-detail .md-tabpanel > * { min-width: 0; }
+.mess-detail .app-panel-head p,
+.mess-detail .app-empty,
+.mess-detail .md-members .app-list-row span { color: var(--text-supporting); }
+
+.mess-detail .md-invite {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-2) var(--space-3);
+}
+
+.mess-detail .md-invite label {
+  grid-column: 1 / -1;
+  color: var(--text-supporting);
+  font-size: var(--type-label);
+  font-weight: 650;
+}
+
+.mess-detail .md-invite input,
+.mess-detail .app-grid-form :is(label, select, input) { min-width: 0; }
+
+.mess-detail .md-ledger {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mess-detail .md-entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(7rem, .55fr) minmax(6rem, .4fr);
+  align-items: center;
+  gap: var(--space-3);
+  border-top: 1px solid var(--color-line);
+  padding-block: var(--space-3);
+}
+
+.mess-detail .md-entry:has(.md-actions) {
+  grid-template-columns: minmax(0, 1fr) minmax(7rem, .55fr) minmax(6rem, .4fr) auto;
+}
+
+.mess-detail .md-entry-detail strong,
+.mess-detail .md-amount { font-size: var(--type-body); }
+.mess-detail .md-entry p,
+.mess-detail .md-entry time {
+  font-size: var(--type-label);
+  line-height: 1.5;
+  color: var(--text-supporting);
+}
+.mess-detail .md-entry p { margin: var(--space-1) 0 0; white-space: pre-wrap; }
+.mess-detail .md-amount {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+.mess-detail .md-in { color: var(--color-brand-dark); }
+.mess-detail .md-out { color: var(--color-ink); }
+.mess-detail .md-actions { display: flex; gap: var(--space-2); }
+.mess-detail .app-icon-btn { width: 2.75rem; height: 2.75rem; }
+.mess-detail .md-members .app-list-row > div { min-width: 0; max-width: 100%; }
+.mess-detail .md-members select { min-width: 0; text-transform: capitalize; }
+.mess-detail .md-members .app-muted-pill { text-transform: capitalize; }
+.mess-detail :is(input, select):focus-visible {
+  outline: 3px solid var(--color-brand-dark);
+  outline-offset: 2px;
+}
+
+.confirm-dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(26rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+  overflow-wrap: anywhere;
+  padding: var(--space-6);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-panel);
+  background: var(--color-surface);
+  color: var(--color-ink);
+}
+.confirm-dialog::backdrop { background: rgb(13 28 20 / 55%); }
+.confirm-dialog h2 { font-size: var(--type-section); font-weight: 700; }
+.confirm-dialog p {
+  margin-block: var(--space-2) var(--space-6);
+  color: var(--text-supporting);
+  font-size: var(--type-body);
+}
+.confirm-dialog .confirm-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.confirm-dialog .app-primary { background: var(--color-danger); box-shadow: none; }
+.confirm-dialog .app-secondary { min-height: var(--control-height); }
+
+@media (max-width: 44rem) {
+  .mess-detail .md-header { grid-template-columns: minmax(0, 1fr); }
+  .mess-detail .md-entry,
+  .mess-detail .md-entry:has(.md-actions) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, auto);
+    grid-template-areas: "detail amount" "date actions";
+    gap: var(--space-2);
+  }
+  .mess-detail .md-entry-detail { grid-area: detail; }
+  .mess-detail .md-entry time { grid-area: date; }
+  .mess-detail .md-amount { grid-area: amount; align-self: start; }
+  .mess-detail .md-actions { grid-area: actions; justify-self: end; }
+}
+
+@media (max-width: 32rem) {
+  .mess-detail .md-invite { grid-template-columns: minmax(0, 1fr); }
+  .confirm-dialog .confirm-dialog-actions > button { flex: 1 1 auto; }
+}
