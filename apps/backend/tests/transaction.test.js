@@ -15,12 +15,18 @@ describe("Transaction API Tests", () => {
   const adminMail = `txn_admin_${stamp}@messwise.test`;
   const outsiderMail = `txn_outsider_${stamp}@messwise.test`;
   const memberMail = `txn_member_${stamp}@messwise.test`;
+  const fundManagerMail = `txn_fund_${stamp}@messwise.test`;
   const messName = `Txn Mess ${stamp}`;
 
   let accessToken;
   let outsiderToken;
   let memberToken;
+  let fundManagerToken;
   let messId;
+  let adminUserId;
+  let memberUserId;
+  let fundManagerUserId;
+  let outsiderUserId;
   let cashInId;
   let cashOutId;
   let deleteTargetId;
@@ -39,6 +45,9 @@ describe("Transaction API Tests", () => {
       where: { mail },
       data: { email_verified: true },
     });
+
+    const user = await prisma.user.findUnique({ where: { mail } });
+    return user.user_id;
   }
 
   async function login(mail) {
@@ -54,7 +63,7 @@ describe("Transaction API Tests", () => {
   }
 
   beforeAll(async () => {
-    await registerAndVerify(adminMail, "Txn", "Admin");
+    adminUserId = await registerAndVerify(adminMail, "Txn", "Admin");
     accessToken = await login(adminMail);
 
     const messResponse = await request(app)
@@ -65,18 +74,26 @@ describe("Transaction API Tests", () => {
     expect(messResponse.status).toBe(201);
     messId = messResponse.body.data.mess_id;
 
-    await registerAndVerify(outsiderMail, "Txn", "Outsider");
+    outsiderUserId = await registerAndVerify(outsiderMail, "Txn", "Outsider");
     outsiderToken = await login(outsiderMail);
 
-    await registerAndVerify(memberMail, "Txn", "Member");
+    memberUserId = await registerAndVerify(memberMail, "Txn", "Member");
     memberToken = await login(memberMail);
-
-    const member = await prisma.user.findUnique({ where: { mail: memberMail } });
     await prisma.messMembership.create({
       data: {
-        user_id: member.user_id,
+        user_id: memberUserId,
         mess_id: messId,
         role: "MEMBER",
+      },
+    });
+
+    fundManagerUserId = await registerAndVerify(fundManagerMail, "Txn", "Fund");
+    fundManagerToken = await login(fundManagerMail);
+    await prisma.messMembership.create({
+      data: {
+        user_id: fundManagerUserId,
+        mess_id: messId,
+        role: "FUND_MANAGER",
       },
     });
   });
@@ -471,6 +488,131 @@ describe("Transaction API Tests", () => {
     expect(response.body.message).toBe("You are not a member of this mess");
   });
 
+  test("should not allow member to record cash-in", async () => {
+    const response = await request(app)
+      .post(`/api/v1/mess/${messId}/cashin`)
+      .set("Authorization", `Bearer ${memberToken}`)
+      .send({ amount: 50 });
+
+    expect(response.status).toBe(403);
+    expect(response.body.message).toBe(
+      "Only admins and fund managers can record cash-in transactions"
+    );
+  });
+
+  test("should not allow member to record cash-out", async () => {
+    const response = await request(app)
+      .post(`/api/v1/mess/${messId}/cashout`)
+      .set("Authorization", `Bearer ${memberToken}`)
+      .send({ amount: 50 });
+
+    expect(response.status).toBe(403);
+    expect(response.body.message).toBe(
+      "Only admins and fund managers can record cash-out transactions"
+    );
+  });
+
+  test("should not allow member to update transaction", async () => {
+    const response = await request(app)
+      .patch(`/api/v1/mess/${messId}/${cashInId}/update-transaction`)
+      .set("Authorization", `Bearer ${memberToken}`)
+      .send({ amount: 50 });
+
+    expect(response.status).toBe(403);
+    expect(response.body.message).toBe(
+      "Only admins and fund managers can update transactions"
+    );
+  });
+
+  test("should allow fund manager to record cash-in", async () => {
+    const response = await request(app)
+      .post(`/api/v1/mess/${messId}/cashin`)
+      .set("Authorization", `Bearer ${fundManagerToken}`)
+      .send({ amount: 25, category: "Fund Manager Deposit" });
+
+    expect(response.status).toBe(201);
+    expect(response.body.data.transaction_type).toBe("CASH_IN");
+    expect(response.body.data.user_id).toBe(fundManagerUserId);
+    expect(Number(response.body.data.amount)).toBe(25);
+  });
+
+  test("should allow fund manager to record cash-out", async () => {
+    const response = await request(app)
+      .post(`/api/v1/mess/${messId}/cashout`)
+      .set("Authorization", `Bearer ${fundManagerToken}`)
+      .send({ amount: 10, category: "Fund Manager Expense" });
+
+    expect(response.status).toBe(201);
+    expect(response.body.data.transaction_type).toBe("CASH_OUT");
+    expect(response.body.data.user_id).toBe(fundManagerUserId);
+  });
+
+  test("should allow fund manager to update transaction", async () => {
+    const response = await request(app)
+      .patch(`/api/v1/mess/${messId}/${cashInId}/update-transaction`)
+      .set("Authorization", `Bearer ${fundManagerToken}`)
+      .send({ description: "Updated by fund manager" });
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.description).toBe("Updated by fund manager");
+  });
+
+  test("should allow admin to record cash-in on behalf of another member", async () => {
+    const response = await request(app)
+      .post(`/api/v1/mess/${messId}/cashin`)
+      .set("Authorization", `Bearer ${accessToken}`)
+      .send({
+        amount: 75,
+        category: "On Behalf Deposit",
+        user_id: memberUserId,
+      });
+
+    expect(response.status).toBe(201);
+    expect(response.body.data.transaction_type).toBe("CASH_IN");
+    expect(response.body.data.user_id).toBe(memberUserId);
+    expect(Number(response.body.data.amount)).toBe(75);
+  });
+
+  test("should allow fund manager to record cash-in on behalf of another member", async () => {
+    const response = await request(app)
+      .post(`/api/v1/mess/${messId}/cashin`)
+      .set("Authorization", `Bearer ${fundManagerToken}`)
+      .send({
+        amount: 30,
+        user_id: memberUserId,
+      });
+
+    expect(response.status).toBe(201);
+    expect(response.body.data.user_id).toBe(memberUserId);
+    expect(Number(response.body.data.amount)).toBe(30);
+  });
+
+  test("should not record cash-in on behalf of non-member", async () => {
+    const response = await request(app)
+      .post(`/api/v1/mess/${messId}/cashin`)
+      .set("Authorization", `Bearer ${accessToken}`)
+      .send({
+        amount: 20,
+        user_id: outsiderUserId,
+      });
+
+    expect(response.status).toBe(404);
+    expect(response.body.message).toBe("Selected user is not a member of this mess");
+  });
+
+  test("should not record cash-in with invalid target user_id", async () => {
+    const response = await request(app)
+      .post(`/api/v1/mess/${messId}/cashin`)
+      .set("Authorization", `Bearer ${accessToken}`)
+      .send({
+        amount: 20,
+        user_id: "abc",
+      });
+
+    expect(response.status).toBe(400);
+    expect(response.body.message).toBe("Validation failed");
+  });
+
   test("should create cash-in for delete target", async () => {
     const response = await request(app)
       .post(`/api/v1/mess/${messId}/cashin`)
@@ -485,6 +627,15 @@ describe("Transaction API Tests", () => {
     const response = await request(app)
       .delete(`/api/v1/mess/${messId}/${deleteTargetId}`)
       .set("Authorization", `Bearer ${memberToken}`);
+
+    expect(response.status).toBe(403);
+    expect(response.body.message).toBe("Only mess admins can delete transactions");
+  });
+
+  test("should not allow fund manager to delete transaction", async () => {
+    const response = await request(app)
+      .delete(`/api/v1/mess/${messId}/${deleteTargetId}`)
+      .set("Authorization", `Bearer ${fundManagerToken}`);
 
     expect(response.status).toBe(403);
     expect(response.body.message).toBe("Only mess admins can delete transactions");

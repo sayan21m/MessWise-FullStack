@@ -84,6 +84,7 @@ export async function getAllMess(user_id) {
     membership_id: membership.membership_id,
     role: membership.role,
     joined_at: membership.joined_at,
+    updated_at: membership.updated_at,
     mess_name: membership.mess.mess_name,
     mess_code: membership.mess.mess_code,
   }));

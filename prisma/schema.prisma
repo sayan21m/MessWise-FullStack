@@ -10,6 +10,8 @@ datasource db {
 
 enum MessRole {
   ADMIN
+  MEAL_MANAGER
+  FUND_MANAGER
   MEMBER
 }
 
@@ -91,8 +93,9 @@ model MessMembership {
   user_id       Int
   mess_id       String
 
-  role      MessRole @default(MEMBER)
-  joined_at DateTime @default(now())
+  role       MessRole @default(MEMBER)
+  joined_at  DateTime @default(now())
+  updated_at DateTime @updatedAt
 
   user User @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
   mess Mess @relation(fields: [mess_id], references: [mess_id], onDelete: Cascade)

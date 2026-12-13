@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Lock, Mail, User } from "lucide-react";
 import { AuthHeader } from "../components/auth/AuthHeader";
 import { AuthLayout } from "../components/auth/AuthLayout";
@@ -6,8 +7,12 @@ import { AuthSwitch, SecurityNote } from "../components/auth/AuthFooter";
 import { Field } from "../components/auth/Field";
 import { GoogleButton } from "../components/auth/GoogleButton";
 import { PrimaryButton } from "../components/auth/PrimaryButton";
+import { useAuth } from "../context/AuthContext.jsx";
+import { getErrorMessage } from "../lib/errors.js";
 
 export function Register() {
+  const { register } = useAuth();
+  const navigate = useNavigate();
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
@@ -15,21 +20,40 @@ export function Register() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [agreed, setAgreed] = useState(false);
   const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  function handleSubmit(event) {
+  async function handleSubmit(event) {
     event.preventDefault();
+    setMessage("");
+    setError("");
 
     if (password !== confirmPassword) {
-      setMessage("Passwords do not match.");
+      setError("Passwords do not match.");
       return;
     }
 
     if (!agreed) {
-      setMessage("Please agree to the terms and privacy policy.");
+      setError("Please agree to the terms and privacy policy.");
       return;
     }
 
-    setMessage("Form submitted. Backend registration is not connected yet.");
+    setLoading(true);
+
+    try {
+      await register({
+        first_name: firstName.trim(),
+        last_name: lastName.trim(),
+        mail: email.trim(),
+        password,
+      });
+      setMessage("Account created. Check your email to verify before signing in.");
+      setTimeout(() => navigate("/", { replace: true }), 1800);
+    } catch (err) {
+      setError(getErrorMessage(err, "Unable to create account."));
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
@@ -103,8 +127,13 @@ export function Register() {
           I agree to the terms and privacy policy
         </label>
 
-        <PrimaryButton>Register</PrimaryButton>
+        <PrimaryButton loading={loading}>Register</PrimaryButton>
 
+        {error && (
+          <p className="form-message form-message-error" role="alert">
+            {error}
+          </p>
+        )}
         {message && (
           <p className="form-message" role="status">
             {message}

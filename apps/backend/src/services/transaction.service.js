@@ -6,8 +6,13 @@ function createError(message, statusCode) {
   return error;
 }
 
+function canManageTransactions(role) {
+  return role === "ADMIN" || role === "FUND_MANAGER";
+}
+
 export async function cashIn(user_id, mess_id, transactionData) {
-  const { category, amount, description, transaction_date } = transactionData;
+  const { category, amount, description, transaction_date, user_id: target_user_id } =
+    transactionData;
 
   const membership = await prisma.messMembership.findUnique({
     where: {
@@ -22,10 +27,31 @@ export async function cashIn(user_id, mess_id, transactionData) {
     throw createError("You are not a member of this mess", 403);
   }
 
+  if (!canManageTransactions(membership.role)) {
+    throw createError("Only admins and fund managers can record cash-in transactions", 403);
+  }
+
+  const owner_id = target_user_id ?? user_id;
+
+  if (owner_id !== user_id) {
+    const targetMembership = await prisma.messMembership.findUnique({
+      where: {
+        user_id_mess_id: {
+          user_id: owner_id,
+          mess_id,
+        },
+      },
+    });
+
+    if (!targetMembership) {
+      throw createError("Selected user is not a member of this mess", 404);
+    }
+  }
+
   const cashInRecord = await prisma.messTransaction.create({
     data: {
       mess_id,
-      user_id,
+      user_id: owner_id,
       transaction_type: "CASH_IN",
       category,
       amount,
@@ -51,6 +77,10 @@ export async function cashOut(user_id, mess_id, transactionData) {
 
   if (!membership) {
     throw createError("You are not a member of this mess", 403);
+  }
+
+  if (!canManageTransactions(membership.role)) {
+    throw createError("Only admins and fund managers can record cash-out transactions", 403);
   }
 
   const cashOutRecord = await prisma.messTransaction.create({
@@ -82,6 +112,10 @@ export async function updateTransaction(user_id, mess_id, transaction_id, transa
 
   if (!membership) {
     throw createError("You are not a member of this mess", 403);
+  }
+
+  if (!canManageTransactions(membership.role)) {
+    throw createError("Only admins and fund managers can update transactions", 403);
   }
 
   const existingTransaction = await prisma.messTransaction.findUnique({

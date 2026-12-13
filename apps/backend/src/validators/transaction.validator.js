@@ -20,6 +20,14 @@ export const cashInSchema = z.object({
   description: z.string().trim().max(500, "Description cannot exceed 500 characters").optional(),
 
   transaction_date: z.string().datetime({ message: "Invalid transaction date" }).optional(),
+
+  user_id: z
+    .number({
+      invalid_type_error: "User ID must be a number",
+    })
+    .int("User ID must be an integer")
+    .positive("User ID must be a positive integer")
+    .optional(),
 });
 
 // Cash Out

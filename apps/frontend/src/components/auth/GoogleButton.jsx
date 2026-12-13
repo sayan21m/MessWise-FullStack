@@ -3,7 +3,9 @@ export function GoogleButton() {
     <button
       type="button"
       className="google-login-btn"
-      onClick={() => console.log("Google login clicked")}
+      onClick={() => {
+        window.alert("Google sign-in is available on the API, but the browser client ID is not configured in this UI yet.");
+      }}
     >
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" className="google-icon">
         <path
