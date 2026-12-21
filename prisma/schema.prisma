@@ -51,6 +51,37 @@ model User {
   received_invitations MessInvitation[] @relation("InvitationRecipient")
   email_verifications  EmailVerification[]
   transactions MessTransaction[]
+  meal_record MealRecord[]
+  due_clearances DueClearance[] @relation("ClearedMember")
+  cleared_dues DueClearance[] @relation("ClearedBy")
+  refresh_tokens RefreshToken[]
+  password_resets PasswordReset[]
+}
+
+model RefreshToken {
+  token_id   Int       @id @default(autoincrement())
+  user_id    Int
+  token_hash String    @unique
+  expires_at DateTime
+  revoked_at DateTime?
+  created_at DateTime  @default(now())
+
+  user User @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
+
+  @@index([user_id])
+}
+
+model PasswordReset {
+  reset_id   Int       @id @default(autoincrement())
+  user_id    Int
+  token_hash String    @unique
+  expires_at DateTime
+  used_at    DateTime?
+  created_at DateTime  @default(now())
+
+  user User @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
+
+  @@index([user_id])
 }
 
 model EmailVerification {
@@ -84,6 +115,8 @@ model Mess {
   membership  MessMembership[]
   invitations MessInvitation[]
   transactions MessTransaction[]
+  meal_record MealRecord[]
+  due_clearances DueClearance[]
 
   @@index([created_by])
 }
@@ -161,4 +194,43 @@ model MessTransaction {
   @@index([user_id])
   @@index([mess_id, transaction_date])
   @@index([mess_id, transaction_type])
+}
+
+model MealRecord {
+  meal_id Int @id @default(autoincrement())
+
+  mess_id String
+  user_id Int
+
+  meal_count Int
+  record_date DateTime @default(now())
+
+  mess Mess @relation(fields: [mess_id], references: [mess_id], onDelete: Cascade)
+  user User @relation(fields: [user_id], references: [user_id], onDelete: Cascade)
+
+  @@index([mess_id])
+  @@index([user_id])
+  @@index([mess_id, meal_id])
+}
+
+// A due cleared by an admin or fund manager. It lives in its own table so that clearing a
+// due never touches transactions, balances or the meal rate. It only offsets that member's
+// due for that one month.
+model DueClearance {
+  clearance_id Int @id @default(autoincrement())
+
+  mess_id String
+  user_id Int
+  cleared_by Int
+
+  month String
+  amount Decimal @db.Decimal(12, 2)
+
+  created_at DateTime @default(now())
+
+  mess Mess @relation(fields: [mess_id], references: [mess_id], onDelete: Cascade)
+  user User @relation("ClearedMember", fields: [user_id], references: [user_id], onDelete: Cascade)
+  cleared_by_user User @relation("ClearedBy", fields: [cleared_by], references: [user_id], onDelete: Restrict)
+
+  @@index([mess_id, user_id, month])
 }

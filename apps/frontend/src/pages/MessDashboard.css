@@ -1,0 +1,697 @@
+.mess-layout {
+  display: flex;
+  min-height: 100svh;
+  background: var(--color-canvas);
+}
+
+.mess-main {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-6) var(--page-gutter) var(--space-8);
+}
+
+.mess-main:focus {
+  outline: none;
+}
+
+.mess {
+  --tone-green: var(--color-brand);
+  --tone-green-soft: var(--color-brand-soft);
+  --tone-blue: #2f6fb5;
+  --tone-blue-soft: #eaf2fb;
+  --tone-red: #b23b3b;
+  --tone-red-soft: #fdeeee;
+  --tone-purple: #5b46b8;
+  --tone-purple-soft: #f1eefb;
+  --tone-amber: #b7791f;
+  --tone-amber-soft: #fff6e5;
+
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  max-width: 76rem;
+  margin: 0 auto;
+}
+
+/* Header */
+
+.mess-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.mess-greeting h1 {
+  margin: 0;
+  font-size: var(--type-title);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+.mess-greeting p {
+  margin: var(--space-1) 0 0;
+  color: var(--text-supporting);
+  font-size: var(--type-body);
+}
+
+.mess-header-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.mess-select {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: var(--control-height);
+  color: var(--color-secondary);
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
+}
+
+.mess-select > svg {
+  position: absolute;
+  pointer-events: none;
+}
+
+.mess-select > svg:first-child {
+  left: 14px;
+}
+
+.mess-select > svg:last-child {
+  right: 20px;
+}
+
+.mess-select select {
+  height: 100%;
+  min-width: 11rem;
+  max-width: 16rem;
+  padding: 0 48px 0 42px;
+  color: var(--color-ink);
+  background: transparent;
+  border: none;
+  border-radius: inherit;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  appearance: none;
+  cursor: pointer;
+}
+
+.mess-icon-button,
+.mess-avatar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--control-height);
+  height: var(--control-height);
+  color: var(--color-ink);
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: 50%;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.mess-icon-button:hover {
+  background: var(--color-soft);
+}
+
+.mess-avatar {
+  color: #fff;
+  background: var(--color-brand-dark);
+  border-color: var(--color-brand-dark);
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+
+.mess-dot {
+  position: absolute;
+  top: 9px;
+  right: 10px;
+  width: 9px;
+  height: 9px;
+  background: var(--color-brand);
+  border: 2px solid var(--color-surface);
+  border-radius: 50%;
+}
+
+.mess-popover-anchor {
+  position: relative;
+}
+
+.mess-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 30;
+  width: 18rem;
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-panel);
+  box-shadow: 0 12px 32px rgba(27, 67, 46, 0.14);
+}
+
+.mess-popover h2 {
+  margin: 0 0 var(--space-3);
+  font-size: 0.9375rem;
+}
+
+.mess-popover ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-3);
+  padding: 0;
+  list-style: none;
+}
+
+.mess-popover li {
+  display: flex;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  background: var(--color-soft);
+  border-radius: var(--radius-control);
+}
+
+.mess-popover li svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--color-brand);
+}
+
+.mess-popover li div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.mess-popover li strong {
+  font-size: var(--type-label);
+}
+
+.mess-popover li span,
+.mess-popover p {
+  margin: 0;
+  color: var(--text-supporting);
+  font-size: 0.75rem;
+}
+
+.mess-account {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 16rem;
+}
+
+.mess-account strong,
+.mess-account span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.mess-account span {
+  color: var(--text-supporting);
+  font-size: 0.75rem;
+}
+
+.mess-logout {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  height: 2.5rem;
+  color: var(--color-danger);
+  background: var(--color-danger-soft);
+  border: none;
+  border-radius: var(--radius-control);
+  font: inherit;
+  font-size: var(--type-label);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* Cards */
+
+.mess-card {
+  min-width: 0;
+  padding: var(--space-6);
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-panel);
+}
+
+.mess-card-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+  color: var(--color-ink);
+}
+
+.mess-card-title h2 {
+  margin: 0;
+  font-size: var(--type-section);
+  font-weight: 700;
+}
+
+.mess-card-title .mess-chip {
+  margin-left: auto;
+}
+
+.mess-chip {
+  padding: 5px 12px;
+  color: var(--color-secondary);
+  background: var(--color-soft);
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.mess-muted {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: var(--type-label);
+}
+
+/* Stats */
+
+.mess-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.mess-stat {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-4) var(--space-4) var(--space-4);
+}
+
+.mess-stat-icon {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 3.25rem;
+  height: 3.25rem;
+  border-radius: var(--radius-control);
+}
+
+.mess-stat-body {
+  min-width: 0;
+}
+
+.mess-stat-body h2 {
+  margin: 0 0 var(--space-1);
+  color: var(--color-secondary);
+  font-size: var(--type-label);
+  font-weight: 500;
+}
+
+.mess-stat-value {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.mess-stat-hint {
+  margin: var(--space-1) 0 0;
+  color: var(--color-muted);
+  font-size: 0.75rem;
+}
+
+.tone-green {
+  color: var(--tone-green);
+  background: var(--tone-green-soft);
+}
+
+.tone-blue {
+  color: var(--tone-blue);
+  background: var(--tone-blue-soft);
+}
+
+.tone-red {
+  color: var(--tone-red);
+  background: var(--tone-red-soft);
+}
+
+.tone-purple {
+  color: var(--tone-purple);
+  background: var(--tone-purple-soft);
+}
+
+.tone-text-green,
+.tone-text-blue {
+  color: var(--color-ink);
+}
+
+.tone-text-red {
+  color: var(--tone-red);
+}
+
+.tone-text-purple {
+  color: var(--tone-purple);
+}
+
+/* Grid */
+
+.mess-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+.mess-next-meal-body {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.mess-next-meal-title {
+  margin: 0 0 var(--space-1);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.mess-next-meal-art {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 9rem;
+  height: 6rem;
+  color: var(--color-brand);
+  background: var(--color-brand-soft);
+  border-radius: 60% 40% var(--radius-panel) 50% / 70% 60% var(--radius-panel) 40%;
+}
+
+.mess-meal-status {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mess-meal-status li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-4) var(--space-2);
+  color: var(--color-muted);
+  background: var(--color-soft);
+  border-radius: var(--radius-control);
+  text-align: center;
+}
+
+.mess-meal-status li.is-tracked {
+  color: var(--color-brand);
+  background: var(--color-brand-soft);
+}
+
+.mess-meal-status b {
+  margin-top: var(--space-1);
+  color: var(--color-ink);
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.mess-meal-status strong {
+  margin-top: var(--space-1);
+  color: var(--color-ink);
+  font-size: 0.875rem;
+}
+
+.mess-meal-status span {
+  font-size: 0.75rem;
+}
+
+.mess-menu {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mess-menu li {
+  display: grid;
+  grid-template-columns: auto 6rem 1fr auto;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--color-line);
+}
+
+.mess-menu li strong {
+  font-size: 0.875rem;
+}
+
+.mess-menu-icon {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+}
+
+.meal-breakfast {
+  color: var(--tone-amber);
+  background: var(--tone-amber-soft);
+}
+
+.meal-lunch {
+  color: #c98a00;
+  background: #fff9db;
+}
+
+.meal-dinner {
+  color: var(--tone-purple);
+  background: var(--tone-purple-soft);
+}
+
+.mess-menu-check {
+  color: var(--color-line);
+}
+
+.mess-progress-label {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: var(--space-2);
+  color: var(--color-muted);
+  font-size: var(--type-label);
+}
+
+.mess-progress-label strong {
+  color: var(--color-ink);
+}
+
+.mess-progress {
+  height: 10px;
+  background: var(--color-line);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.mess-progress span {
+  display: block;
+  height: 100%;
+  background: var(--color-brand);
+  border-radius: inherit;
+}
+
+.mess-overview {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mess-overview li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-control);
+}
+
+.mess-overview li div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mess-overview span {
+  color: var(--color-secondary);
+  font-size: 0.75rem;
+}
+
+.mess-overview strong {
+  color: var(--color-ink);
+  font-size: 1.25rem;
+}
+
+/* States */
+
+.mess-loading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--text-supporting);
+}
+
+.mess-spinner {
+  width: 20px;
+  height: 20px;
+  border: 3px solid var(--color-brand-soft);
+  border-top-color: var(--color-brand);
+  border-radius: 50%;
+  animation: mess-spin 0.8s linear infinite;
+}
+
+@keyframes mess-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.mess-alert {
+  margin: 0;
+  padding: var(--space-3) var(--space-4);
+  color: var(--color-danger);
+  background: var(--color-danger-soft);
+  border-radius: var(--radius-control);
+  font-size: var(--type-label);
+}
+
+.mess-alert.is-success {
+  color: var(--feedback-text);
+  background: var(--feedback-bg);
+}
+
+.mess-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-8) var(--space-6);
+  text-align: center;
+}
+
+.mess-empty-icon {
+  display: grid;
+  place-items: center;
+  width: 5rem;
+  height: 5rem;
+  color: var(--color-brand);
+  background: var(--color-brand-soft);
+  border-radius: 50%;
+}
+
+.mess-empty h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.mess-empty p {
+  max-width: 28rem;
+  margin: 0;
+  color: var(--text-supporting);
+  font-size: var(--type-body);
+  line-height: 1.6;
+}
+
+.mess-empty .mess-empty-note {
+  color: var(--color-brand-dark);
+  font-weight: 600;
+}
+
+.mess-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  height: var(--control-height);
+  padding: 0 var(--space-6);
+  color: #fff;
+  background: var(--color-brand);
+  border: none;
+  border-radius: var(--radius-control);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.mess-primary:hover {
+  background: var(--color-brand-dark);
+}
+
+/* Responsive */
+
+@media (max-width: 1200px) {
+  .mess-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 900px) {
+  .mess-layout {
+    flex-direction: column;
+  }
+
+  .mess-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .mess-stats,
+  .mess-meal-status,
+  .mess-overview {
+    grid-template-columns: 1fr;
+  }
+
+  .mess-header-actions {
+    width: 100%;
+  }
+
+  .mess-select {
+    flex: 1;
+  }
+
+  .mess-select select {
+    width: 100%;
+    max-width: none;
+  }
+
+  .mess-menu li {
+    grid-template-columns: auto 1fr auto;
+  }
+
+  .mess-menu li .mess-muted {
+    grid-column: 2;
+  }
+
+  .mess-next-meal-art {
+    display: none;
+  }
+}

@@ -128,7 +128,9 @@ export function Register() {
           I agree to the terms and privacy policy
         </label>
 
-        <PrimaryButton loading={loading}>{loading ? "Creating account…" : "Create account"}</PrimaryButton>
+        <PrimaryButton loading={loading}>
+          {loading ? "Creating account…" : "Create account"}
+        </PrimaryButton>
 
         {error && <AuthFeedback tone="error">{error}</AuthFeedback>}
         {message && <AuthFeedback>{message}</AuthFeedback>}

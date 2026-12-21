@@ -8,7 +8,9 @@ export function AppShell() {
 
   return (
     <div className="app-shell">
-      <a className="app-skip" href="#workspace">Skip to workspace</a>
+      <a className="app-skip" href="#workspace">
+        Skip to workspace
+      </a>
       <header className="app-topbar">
         <Link to="/app" className="app-brand">
           <span className="app-brand-icon">

@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, jest, test } from "@jest/globals";
 jest.unstable_mockModule("../src/services/email.service.js", () => ({
   sendVerificationEmail: jest.fn().mockResolvedValue("mock-verification-id"),
   sendMessInvitationEmail: jest.fn().mockResolvedValue("mock-invitation-id"),
+  sendPasswordResetEmail: jest.fn().mockResolvedValue("mock-reset-id"),
 }));
 
 const { default: request } = await import("supertest");
@@ -187,6 +188,23 @@ describe("Mess Members API Tests", () => {
     expect(response.body.data.role).toBe("MEMBER");
   });
 
+  test("should accept MEAL_MANAGER and FUND_MANAGER roles", async () => {
+    for (const role of ["MEAL_MANAGER", "FUND_MANAGER"]) {
+      const response = await request(app)
+        .patch(`/api/v1/mess/${messId}/members/${memberUserId}`)
+        .set("Authorization", `Bearer ${adminToken}`)
+        .send({ role });
+
+      expect(response.status).toBe(200);
+      expect(response.body.data.role).toBe(role);
+    }
+
+    await request(app)
+      .patch(`/api/v1/mess/${messId}/members/${memberUserId}`)
+      .set("Authorization", `Bearer ${adminToken}`)
+      .send({ role: "MEMBER" });
+  });
+
   test("should not update own role", async () => {
     const response = await request(app)
       .patch(`/api/v1/mess/${messId}/members/${adminUserId}`)
@@ -194,7 +212,7 @@ describe("Mess Members API Tests", () => {
       .send({ role: "MEMBER" });
 
     expect(response.status).toBe(403);
-    expect(response.body.message).toBe("Invalid user id");
+    expect(response.body.message).toBe("You cannot change your own role");
   });
 
   test("should not update member role without token", async () => {
@@ -243,7 +261,7 @@ describe("Mess Members API Tests", () => {
       .send({ role: "ADMIN" });
 
     expect(response.status).toBe(404);
-    expect(response.body.message).toBe("Targer user not found");
+    expect(response.body.message).toBe("Target user not found");
   });
 
   test("should demote other admin when more than one admin exists", async () => {
@@ -272,13 +290,11 @@ describe("Mess Members API Tests", () => {
       .set("Authorization", `Bearer ${adminToken}`);
 
     expect(response.status).toBe(403);
-    expect(response.body.message).toBe("Invalid user id");
+    expect(response.body.message).toBe("You cannot remove yourself from the mess");
   });
 
   test("should not remove member without token", async () => {
-    const response = await request(app).delete(
-      `/api/v1/mess/${messId}/members/${removeUserId}`
-    );
+    const response = await request(app).delete(`/api/v1/mess/${messId}/members/${removeUserId}`);
 
     expect(response.status).toBe(401);
     expect(response.body.message).toBe("Authentication required");

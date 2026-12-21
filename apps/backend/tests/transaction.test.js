@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, jest, test } from "@jest/globals";
 jest.unstable_mockModule("../src/services/email.service.js", () => ({
   sendVerificationEmail: jest.fn().mockResolvedValue("mock-verification-id"),
   sendMessInvitationEmail: jest.fn().mockResolvedValue("mock-invitation-id"),
+  sendPasswordResetEmail: jest.fn().mockResolvedValue("mock-reset-id"),
 }));
 
 const { default: request } = await import("supertest");
@@ -184,6 +185,35 @@ describe("Transaction API Tests", () => {
 
     expect(response.status).toBe(400);
     expect(response.body.message).toBe("Validation failed");
+  });
+
+  test("should not record a transaction dated in the future", async () => {
+    const tomorrow = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+
+    for (const type of ["cashin", "cashout"]) {
+      const response = await request(app)
+        .post(`/api/v1/mess/${messId}/${type}`)
+        .set("Authorization", `Bearer ${accessToken}`)
+        .send({ amount: 100, transaction_date: tomorrow });
+
+      expect(response.status).toBe(400);
+      expect(response.body.errors).toEqual([
+        { field: "transaction_date", message: "Transaction date cannot be in the future" },
+      ]);
+    }
+  });
+
+  test("should accept noon today for clients ahead of UTC", async () => {
+    const inElevenHours = new Date(Date.now() + 11 * 60 * 60 * 1000).toISOString();
+    const response = await request(app)
+      .post(`/api/v1/mess/${messId}/cashin`)
+      .set("Authorization", `Bearer ${accessToken}`)
+      .send({ amount: 1, transaction_date: inElevenHours });
+
+    expect(response.status).toBe(201);
+    await prisma.messTransaction.delete({
+      where: { transaction_id: response.body.data.transaction_id },
+    });
   });
 
   test("should not record cash-in when user is not a mess member", async () => {
@@ -468,6 +498,16 @@ describe("Transaction API Tests", () => {
     expect(response.body.message).toBe("Validation failed");
   });
 
+  test("should not move a transaction into the future", async () => {
+    const response = await request(app)
+      .patch(`/api/v1/mess/${messId}/${cashInId}/update-transaction`)
+      .set("Authorization", `Bearer ${accessToken}`)
+      .send({ transaction_date: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000).toISOString() });
+
+    expect(response.status).toBe(400);
+    expect(response.body.errors[0].message).toBe("Transaction date cannot be in the future");
+  });
+
   test("should not update missing transaction", async () => {
     const response = await request(app)
       .patch(`/api/v1/mess/${messId}/999999999/update-transaction`)
@@ -488,27 +528,49 @@ describe("Transaction API Tests", () => {
     expect(response.body.message).toBe("You are not a member of this mess");
   });
 
-  test("should not allow member to record cash-in", async () => {
+  test("should allow member to record own cash-in", async () => {
     const response = await request(app)
       .post(`/api/v1/mess/${messId}/cashin`)
       .set("Authorization", `Bearer ${memberToken}`)
       .send({ amount: 50 });
 
-    expect(response.status).toBe(403);
-    expect(response.body.message).toBe(
-      "Only admins and fund managers can record cash-in transactions"
-    );
+    expect(response.status).toBe(201);
+    expect(response.body.data.transaction_type).toBe("CASH_IN");
+    expect(response.body.data.user_id).toBe(memberUserId);
   });
 
-  test("should not allow member to record cash-out", async () => {
+  test("should allow member to record own cash-out", async () => {
     const response = await request(app)
       .post(`/api/v1/mess/${messId}/cashout`)
       .set("Authorization", `Bearer ${memberToken}`)
-      .send({ amount: 50 });
+      .send({ amount: 5 });
+
+    expect(response.status).toBe(201);
+    expect(response.body.data.transaction_type).toBe("CASH_OUT");
+    expect(response.body.data.user_id).toBe(memberUserId);
+  });
+
+  test("should not allow member to record cash-in on behalf of another member", async () => {
+    const response = await request(app)
+      .post(`/api/v1/mess/${messId}/cashin`)
+      .set("Authorization", `Bearer ${memberToken}`)
+      .send({ amount: 50, user_id: fundManagerUserId });
 
     expect(response.status).toBe(403);
     expect(response.body.message).toBe(
-      "Only admins and fund managers can record cash-out transactions"
+      "Only admins and fund managers can record cash-in transactions on behalf of other members"
+    );
+  });
+
+  test("should not allow member to record cash-out on behalf of another member", async () => {
+    const response = await request(app)
+      .post(`/api/v1/mess/${messId}/cashout`)
+      .set("Authorization", `Bearer ${memberToken}`)
+      .send({ amount: 50, user_id: fundManagerUserId });
+
+    expect(response.status).toBe(403);
+    expect(response.body.message).toBe(
+      "Only admins and fund managers can record cash-out transactions on behalf of other members"
     );
   });
 
@@ -519,9 +581,7 @@ describe("Transaction API Tests", () => {
       .send({ amount: 50 });
 
     expect(response.status).toBe(403);
-    expect(response.body.message).toBe(
-      "Only admins and fund managers can update transactions"
-    );
+    expect(response.body.message).toBe("Only admins and fund managers can update transactions");
   });
 
   test("should allow fund manager to record cash-in", async () => {
@@ -585,6 +645,27 @@ describe("Transaction API Tests", () => {
     expect(response.status).toBe(201);
     expect(response.body.data.user_id).toBe(memberUserId);
     expect(Number(response.body.data.amount)).toBe(30);
+  });
+
+  test("should allow fund manager to record cash-out on behalf of another member", async () => {
+    const response = await request(app)
+      .post(`/api/v1/mess/${messId}/cashout`)
+      .set("Authorization", `Bearer ${fundManagerToken}`)
+      .send({ amount: 5, user_id: memberUserId });
+
+    expect(response.status).toBe(201);
+    expect(response.body.data.transaction_type).toBe("CASH_OUT");
+    expect(response.body.data.user_id).toBe(memberUserId);
+  });
+
+  test("should not record cash-out on behalf of non-member", async () => {
+    const response = await request(app)
+      .post(`/api/v1/mess/${messId}/cashout`)
+      .set("Authorization", `Bearer ${accessToken}`)
+      .send({ amount: 5, user_id: outsiderUserId });
+
+    expect(response.status).toBe(404);
+    expect(response.body.message).toBe("Selected user is not a member of this mess");
   });
 
   test("should not record cash-in on behalf of non-member", async () => {

@@ -6,7 +6,10 @@ export function getErrorMessage(error, fallback = "Something went wrong.") {
   }
 
   if (Array.isArray(data.errors) && data.errors.length > 0) {
-    return data.errors.map((item) => item.message).filter(Boolean).join(" ");
+    return data.errors
+      .map((item) => item.message)
+      .filter(Boolean)
+      .join(" ");
   }
 
   if (typeof data.message === "string" && data.message.trim()) {

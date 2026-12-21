@@ -46,8 +46,8 @@ export const messMemberUserParamsSchema = z.object({
 });
 
 export const updateMemberRoleSchema = z.object({
-  role: z.enum(["ADMIN", "MEMBER"], {
+  role: z.enum(["ADMIN", "MEAL_MANAGER", "FUND_MANAGER", "MEMBER"], {
     required_error: "Role is required",
-    invalid_type_error: "Role must be ADMIN or MEMBER",
+    invalid_type_error: "Role must be ADMIN, MEAL_MANAGER, FUND_MANAGER or MEMBER",
   }),
 });

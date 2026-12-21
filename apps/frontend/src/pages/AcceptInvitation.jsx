@@ -6,8 +6,7 @@ import { AuthLayout } from "../components/auth/AuthLayout";
 import { PrimaryButton } from "../components/auth/PrimaryButton";
 import { useAuth } from "../context/AuthContext.jsx";
 import { getErrorMessage } from "../lib/errors.js";
-import { rememberMessId } from "../lib/messCache.js";
-import { acceptInvitation, getMess } from "../services/messApi.js";
+import { acceptInvitation } from "../services/messApi.js";
 
 export function AcceptInvitation() {
   const { isAuthenticated } = useAuth();
@@ -31,19 +30,11 @@ export function AcceptInvitation() {
     setMessage("");
 
     try {
-      const membership = await acceptInvitation(token);
-      const messId = membership.mess_id;
-
-      try {
-        const detail = await getMess(messId);
-        rememberMessId(detail.mess?.mess_code, messId);
-      } catch {
-        // Detail fetch is optional for navigation.
-      }
+      await acceptInvitation(token);
 
       setStatus("success");
-      setMessage("Invitation accepted. Opening your mess…");
-      navigate(`/app/messes/${messId}`, { replace: true });
+      setMessage("Invitation accepted. Opening your dashboard…");
+      navigate("/app", { replace: true });
     } catch (error) {
       setStatus("error");
       setMessage(getErrorMessage(error, "Unable to accept invitation."));
@@ -64,11 +55,17 @@ export function AcceptInvitation() {
         {message && <AuthFeedback tone={status}>{message}</AuthFeedback>}
 
         <PrimaryButton type="button" loading={loading} disabled={!token} onClick={handleAccept}>
-          {loading ? "Accepting invitation…" : isAuthenticated ? "Accept invitation" : "Sign in to accept"}
+          {loading
+            ? "Accepting invitation…"
+            : isAuthenticated
+              ? "Accept invitation"
+              : "Sign in to accept"}
         </PrimaryButton>
 
         <div className="auth-switch">
-          <Link to={isAuthenticated ? "/app" : "/"}>{isAuthenticated ? "Back to dashboard" : "Back to sign in"}</Link>
+          <Link to={isAuthenticated ? "/app" : "/"}>
+            {isAuthenticated ? "Back to dashboard" : "Back to sign in"}
+          </Link>
         </div>
       </div>
     </AuthLayout>

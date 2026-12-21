@@ -9,6 +9,7 @@ jest.unstable_mockModule("../src/services/email.service.js", () => ({
     invitationTokensByEmail.set(email, token);
     return "mock-invitation-id";
   }),
+  sendPasswordResetEmail: jest.fn().mockResolvedValue("mock-reset-id"),
 }));
 
 const { default: request } = await import("supertest");
@@ -349,10 +350,29 @@ describe("Mess API Tests", () => {
     expect(response.body.data.role).toBe("MEMBER");
   });
 
-  test("should register external invitee and accept email invitation", async () => {
+  test("should list an email invitation for a user who registered after being invited", async () => {
     await registerAndVerify(externalMail, "External", "User");
     externalToken = await login(externalMail);
 
+    const response = await request(app)
+      .get("/api/v1/mess/invitations")
+      .set("Authorization", `Bearer ${externalToken}`);
+
+    expect(response.status).toBe(200);
+    expect(response.body.data.map((invitation) => invitation.mess_id)).toEqual([messId]);
+  });
+
+  test("should not invite a registered user who already has a pending email invitation", async () => {
+    const response = await request(app)
+      .post(`/api/v1/mess/${messId}/invitations`)
+      .set("Authorization", `Bearer ${accessToken}`)
+      .send({ invited_email: externalMail });
+
+    expect(response.status).toBe(409);
+    expect(response.body.message).toBe("An invitation is already pending");
+  });
+
+  test("should accept email invitation after registering", async () => {
     const response = await request(app)
       .post("/api/v1/mess/accept-invitation")
       .set("Authorization", `Bearer ${externalToken}`)
@@ -363,6 +383,30 @@ describe("Mess API Tests", () => {
     expect(response.body.message).toBe("Invitation accepted successfully");
     expect(response.body.data.mess_id).toBe(messId);
     expect(response.body.data.role).toBe("MEMBER");
+  });
+
+  test("should not accept an invitation to a mess the user already joined", async () => {
+    const token = crypto.randomBytes(32).toString("hex");
+    const external = await prisma.user.findUnique({ where: { mail: externalMail } });
+    const admin = await prisma.user.findUnique({ where: { mail: adminMail } });
+
+    await prisma.messInvitation.create({
+      data: {
+        mess_id: messId,
+        invited_by_id: admin.user_id,
+        invited_user_id: external.user_id,
+        token_hash: crypto.createHash("sha256").update(token).digest("hex"),
+        expires_at: new Date(Date.now() + 60 * 60 * 1000),
+      },
+    });
+
+    const response = await request(app)
+      .post("/api/v1/mess/accept-invitation")
+      .set("Authorization", `Bearer ${externalToken}`)
+      .send({ token });
+
+    expect(response.status).toBe(409);
+    expect(response.body.message).toBe("You are already a member of this mess");
   });
 
   test("should not accept expired invitation", async () => {

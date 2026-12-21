@@ -82,6 +82,7 @@ export async function getAllMess(user_id) {
 
   return messes.map((membership) => ({
     membership_id: membership.membership_id,
+    mess_id: membership.mess_id,
     role: membership.role,
     joined_at: membership.joined_at,
     updated_at: membership.updated_at,
@@ -233,7 +234,7 @@ export async function sendInvitation(invitationData) {
     const existingInvitation = await prisma.messInvitation.findFirst({
       where: {
         mess_id,
-        invited_user_id: invitedUser.user_id,
+        OR: [{ invited_user_id: invitedUser.user_id }, { invited_email }],
         status: "PENDING",
         expires_at: {
           gt: new Date(),
@@ -323,7 +324,7 @@ export async function getPendingInvitations(user_id) {
 
   const invitations = await prisma.messInvitation.findMany({
     where: {
-      invited_user_id: user_id,
+      OR: [{ invited_user_id: user_id }, { invited_email: user.mail.toLowerCase() }],
       status: "PENDING",
       expires_at: {
         gt: new Date(),
@@ -391,6 +392,19 @@ export async function acceptInvitation(user_id, token) {
     if (invitation.invited_email !== user.mail.toLowerCase()) {
       throw createError("This invitation belongs to another user", 403);
     }
+  }
+
+  const existingMembership = await prisma.messMembership.findUnique({
+    where: {
+      user_id_mess_id: {
+        user_id: user.user_id,
+        mess_id: invitation.mess_id,
+      },
+    },
+  });
+
+  if (existingMembership) {
+    throw createError("You are already a member of this mess", 409);
   }
 
   const membership = await prisma.$transaction(async (tx) => {

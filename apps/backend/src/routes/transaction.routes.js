@@ -6,6 +6,7 @@ import { validate, validateParams } from "../middleware/validate.middleware.js";
 import {
   cashInSchema,
   cashOutSchema,
+  clearDueSchema,
   updateTransactionSchema,
   transactionParamsSchema,
   messParamsSchema,
@@ -19,6 +20,10 @@ import {
   getTransactionByIdController,
   deleteTransactionController,
   getTotalMessBalanceController,
+  getCurrentMonthCashOutController,
+  getDueController,
+  getDueHistoryController,
+  clearDueController,
 } from "../controllers/transaction.controller.js";
 
 const router = Router();
@@ -37,6 +42,14 @@ router.post(
   validateParams(messParamsSchema),
   validate(cashOutSchema),
   cashOutController
+);
+
+router.post(
+  "/:mess_id/due/clear",
+  authenticate,
+  validateParams(messParamsSchema),
+  validate(clearDueSchema),
+  clearDueController
 );
 
 router.patch(
@@ -60,6 +73,22 @@ router.get(
   validateParams(messParamsSchema),
   getTotalMessBalanceController
 );
+
+router.get(
+  "/:mess_id/monthly-cash-out",
+  authenticate,
+  validateParams(messParamsSchema),
+  getCurrentMonthCashOutController
+);
+
+router.get(
+  "/:mess_id/due/history",
+  authenticate,
+  validateParams(messParamsSchema),
+  getDueHistoryController
+);
+
+router.get("/:mess_id/due", authenticate, validateParams(messParamsSchema), getDueController);
 
 router.get(
   "/:mess_id/:tid",

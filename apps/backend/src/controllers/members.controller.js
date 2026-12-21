@@ -1,8 +1,4 @@
-import {
-  getMessMember,
-  removeMessMember,
-  updateMemberRole,
-} from "../services/members.service.js";
+import { getMessMember, removeMessMember, updateMemberRole } from "../services/members.service.js";
 
 export async function getMessMembersController(req, res) {
   try {
@@ -49,12 +45,7 @@ export async function updateMemberRoleController(req, res) {
     const mess_id = req.params.mess_id;
     const member_user_id = Number(req.params.member_user_id);
     const { role } = req.body;
-    const updatedMembership = await updateMemberRole(
-      user_id,
-      member_user_id,
-      mess_id,
-      role
-    );
+    const updatedMembership = await updateMemberRole(user_id, member_user_id, mess_id, role);
 
     return res.status(200).json({
       success: true,

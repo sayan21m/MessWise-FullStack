@@ -86,8 +86,10 @@ export function GoogleButton({ onError }) {
       <div className="google-login-host" ref={hostRef} inert={busy || undefined} />
       {configError ? (
         <AuthFeedback tone="error">{configError}</AuthFeedback>
-      ) : (!ready || busy) && (
-        <p role="status">{busy ? "Signing in with Google…" : "Loading Google sign-in…"}</p>
+      ) : (
+        (!ready || busy) && (
+          <p role="status">{busy ? "Signing in with Google…" : "Loading Google sign-in…"}</p>
+        )
       )}
     </div>
   );

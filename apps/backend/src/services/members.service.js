@@ -7,175 +7,168 @@ function createError(message, statusCode) {
 }
 
 export async function getMessMember(user_id, mess_id) {
-    const user = await prisma.user.findUnique({
-        where: {
-            user_id,
+  const user = await prisma.user.findUnique({
+    where: {
+      user_id,
+    },
+  });
+
+  if (!user) {
+    throw createError("User not found", 404);
+  }
+
+  const mess = await prisma.mess.findUnique({
+    where: {
+      mess_id,
+    },
+  });
+
+  if (!mess) {
+    throw createError("Mess not found", 404);
+  }
+
+  const membership = await prisma.messMembership.findUnique({
+    where: {
+      user_id_mess_id: {
+        user_id,
+        mess_id,
+      },
+    },
+  });
+
+  if (!membership) {
+    throw createError("Unauthorized access", 403);
+  }
+
+  return await prisma.messMembership.findMany({
+    where: {
+      mess_id,
+    },
+    include: {
+      user: {
+        select: {
+          user_id: true,
+          first_name: true,
+          last_name: true,
+          mail: true,
         },
-    });
-
-    if (!user) {
-        throw createError("User not found", 404);
-    }
-
-    const mess = await prisma.mess.findUnique({
-        where: {
-            mess_id,
-        },
-    });
-
-    if (!mess) {
-        throw createError("Mess not found", 404);
-    }
-
-    const membership = await prisma.messMembership.findUnique({
-        where: {
-            user_id_mess_id: {
-                user_id,
-                mess_id,
-            },
-        },
-    });
-
-    if (!membership) {
-        throw createError("Unauthorized access", 403);
-    }
-
-    return await prisma.messMembership.findMany({
-        where: {
-            mess_id,
-        },
-        include: {
-            user: {
-                select: {
-                    user_id: true,
-                    first_name: true,
-                    last_name: true,
-                    mail: true,
-                },
-            },
-        },
-    });
+      },
+    },
+  });
 }
 
 export async function removeMessMember(user_id, member_user_id, mess_id) {
-    if (user_id === member_user_id) {
-        throw createError("Invalid user id", 403);
-    }
+  if (user_id === member_user_id) {
+    throw createError("You cannot remove yourself from the mess", 403);
+  }
 
-    const membership = await prisma.messMembership.findUnique({
-        where: {
-            user_id_mess_id: {
-                user_id,
-                mess_id,
-            },
-        }
+  const membership = await prisma.messMembership.findUnique({
+    where: {
+      user_id_mess_id: {
+        user_id,
+        mess_id,
+      },
+    },
+  });
+
+  const targetMembership = await prisma.messMembership.findUnique({
+    where: {
+      user_id_mess_id: {
+        user_id: member_user_id,
+        mess_id,
+      },
+    },
+  });
+
+  if (!targetMembership) {
+    throw createError("Selected user is not a member of this mess", 404);
+  }
+
+  if (!membership || membership.role !== "ADMIN") {
+    throw createError("Unauthorized access", 403);
+  }
+
+  if (targetMembership.role === "ADMIN") {
+    const admin_count = await prisma.messMembership.count({
+      where: {
+        mess_id,
+        role: "ADMIN",
+      },
     });
 
-    const targetMembership = await prisma.messMembership.findUnique({
-        where: {
-            user_id_mess_id: {
-                user_id: member_user_id,
-                mess_id,
-            },
-        }
-    });
-
-    if (!targetMembership) {
-        throw createError("Selected user is not a member of this mess", 404);
+    if (admin_count <= 1) {
+      throw createError("Cannot remove the last admin", 403);
     }
+  }
 
-    if (!membership || membership.role !== "ADMIN") {
-        throw createError("Unauthorized access", 403);
-    }
-
-    if (targetMembership.role === "ADMIN") {
-        const admin_count = await prisma.messMembership.count({
-            where: {
-                mess_id,
-                role: "ADMIN",
-            },
-        });
-    
-        if (admin_count <= 1) {
-            throw createError("Cannot remove the last admin", 403);
-        }
-    }
-
-    return await prisma.messMembership.delete({
-        where: {
-            user_id_mess_id: {
-                user_id: member_user_id,
-                mess_id,
-            },
-        }
-    });
+  return await prisma.messMembership.delete({
+    where: {
+      user_id_mess_id: {
+        user_id: member_user_id,
+        mess_id,
+      },
+    },
+  });
 }
 
 export async function updateMemberRole(user_id, member_user_id, mess_id, role) {
-    if (user_id === member_user_id) {
-        throw createError("Invalid user id", 403);
+  if (user_id === member_user_id) {
+    throw createError("You cannot change your own role", 403);
+  }
+
+  const member = await prisma.user.findUnique({
+    where: {
+      user_id: member_user_id,
+    },
+  });
+
+  if (!member) {
+    throw createError("Target user not found", 404);
+  }
+
+  const membership = await prisma.messMembership.findUnique({
+    where: {
+      user_id_mess_id: {
+        user_id,
+        mess_id,
+      },
+    },
+  });
+
+  const targetMembership = await prisma.messMembership.findUnique({
+    where: {
+      user_id_mess_id: {
+        user_id: member_user_id,
+        mess_id,
+      },
+    },
+  });
+
+  if (!targetMembership) {
+    throw createError("Selected user is not a member of this mess", 404);
+  }
+
+  if (!membership || membership.role !== "ADMIN") {
+    throw createError("Unauthorized access", 403);
+  }
+
+  if (targetMembership.role === "ADMIN" && role !== "ADMIN") {
+    if (targetMembership.updated_at < membership.updated_at) {
+      throw createError("Unauthorize access");
     }
+  }
 
-    const member = await prisma.user.findUnique({
-        where: {
-            user_id: member_user_id,
-        },
-    });
+  const messMembership = await prisma.messMembership.update({
+    where: {
+      user_id_mess_id: {
+        user_id: member_user_id,
+        mess_id,
+      },
+    },
+    data: {
+      role,
+    },
+  });
 
-    if (!member) {
-        throw createError("Targer user not found", 404);
-    }
-
-    const membership = await prisma.messMembership.findUnique({
-        where: {
-            user_id_mess_id: {
-                user_id,
-                mess_id,
-            },
-        }
-    });
-
-    const targetMembership = await prisma.messMembership.findUnique({
-        where: {
-            user_id_mess_id: {
-                user_id: member_user_id,
-                mess_id,
-            },
-        }
-    });
-
-    if (!targetMembership) {
-        throw createError("Selected user is not a member of this mess", 404);
-    }
-
-    if (!membership || membership.role !== "ADMIN") {
-        throw createError("Unauthorized access", 403);
-    }
-
-    if (targetMembership.role === "ADMIN" && role === "MEMBER") {
-        const admin_count = await prisma.messMembership.count({
-            where: {
-                mess_id,
-                role: "ADMIN",
-            },
-        });
-    
-        if (admin_count <= 1) {
-            throw createError("Cannot change the last admin role", 403);
-        }
-    }
-
-    const messMembership = await prisma.messMembership.update({
-        where: {
-            user_id_mess_id: {
-                user_id: member_user_id,
-                mess_id,
-            },
-        }, 
-        data: {
-            role
-        },
-    });
-
-    return messMembership;
+  return messMembership;
 }

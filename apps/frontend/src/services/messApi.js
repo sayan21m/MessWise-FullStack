@@ -17,13 +17,13 @@ export async function createMess(messName) {
   return data.data;
 }
 
-export async function getMess(messId) {
-  const { data } = await api.get(`/mess/${messId}`);
-  return data.data;
-}
-
 export async function listInvitations() {
   const { data } = await api.get("/mess/invitations");
+  return data.data || [];
+}
+
+export async function listMembers(messId) {
+  const { data } = await api.get(`/mess/${messId}/members`);
   return data.data || [];
 }
 
@@ -34,16 +34,6 @@ export async function sendInvitation(messId, invitedEmail) {
   return data.data;
 }
 
-export async function acceptInvitation(token) {
-  const { data } = await api.post("/mess/accept-invitation", { token });
-  return data.data;
-}
-
-export async function listMembers(messId) {
-  const { data } = await api.get(`/mess/${messId}/members`);
-  return data.data || [];
-}
-
 export async function updateMemberRole(messId, memberUserId, role) {
   const { data } = await api.patch(`/mess/${messId}/members/${memberUserId}`, { role });
   return data.data;
@@ -51,5 +41,10 @@ export async function updateMemberRole(messId, memberUserId, role) {
 
 export async function removeMember(messId, memberUserId) {
   const { data } = await api.delete(`/mess/${messId}/members/${memberUserId}`);
+  return data.data;
+}
+
+export async function acceptInvitation(token) {
+  const { data } = await api.post("/mess/accept-invitation", { token });
   return data.data;
 }
