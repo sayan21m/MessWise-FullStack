@@ -2,7 +2,18 @@ import axios from "axios";
 
 const API_PREFIX = "/api/v1";
 const TOKEN_KEY = "messwise.accessToken";
+const REFRESH_KEY = "messwise.refreshToken";
 const USER_KEY = "messwise.user";
+const AUTH_ROUTES = [
+  "/login",
+  "/register",
+  "/google-login",
+  "/verify-email",
+  "/refresh",
+  "/logout",
+  "/forgot-password",
+  "/reset-password",
+];
 
 function withApiPrefix(baseUrl) {
   return baseUrl.endsWith(API_PREFIX) ? baseUrl : `${baseUrl}${API_PREFIX}`;
@@ -54,27 +65,68 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
+let pendingRefresh = null;
+
+async function requestNewAccessToken(refreshToken) {
+  const { data } = await axios.post(`${api.defaults.baseURL}/refresh`, {
+    refresh_token: refreshToken,
+  });
+  localStorage.setItem(TOKEN_KEY, data.accessToken);
+  localStorage.setItem(REFRESH_KEY, data.refreshToken);
+  localStorage.setItem(USER_KEY, JSON.stringify(data.user));
+  return data.accessToken;
+}
+
+async function renewAccessToken() {
+  const refreshToken = localStorage.getItem(REFRESH_KEY);
+  if (!refreshToken) throw new Error("No refresh token");
+
+  try {
+    return await requestNewAccessToken(refreshToken);
+  } catch (error) {
+    // Another tab may have rotated the refresh token first.
+    const latest = localStorage.getItem(REFRESH_KEY);
+    if (latest && latest !== refreshToken) return localStorage.getItem(TOKEN_KEY);
+    throw error;
+  }
+}
+
+function endSession() {
+  localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(REFRESH_KEY);
+  localStorage.removeItem(USER_KEY);
+
+  if (window.location.pathname !== "/" && window.location.pathname !== "/register") {
+    window.location.assign("/");
+  }
+}
+
 api.interceptors.response.use(
   (response) => response,
-  (error) => {
-    if (error?.response?.status === 401) {
-      const url = String(error?.config?.url || "");
-      const isAuthRoute =
-        url.includes("/login") ||
-        url.includes("/register") ||
-        url.includes("/google-login") ||
-        url.includes("/verify-email");
+  async (error) => {
+    const config = error?.config;
+    const url = String(config?.url || "");
+    const isAuthRoute = AUTH_ROUTES.some((route) => url.includes(route));
 
-      if (!isAuthRoute) {
-        localStorage.removeItem(TOKEN_KEY);
-        localStorage.removeItem(USER_KEY);
+    if (error?.response?.status !== 401 || isAuthRoute || !config) {
+      return Promise.reject(error);
+    }
 
-        if (window.location.pathname !== "/" && window.location.pathname !== "/register") {
-          window.location.assign("/");
-        }
+    if (!config._retried) {
+      config._retried = true;
+      try {
+        pendingRefresh ??= renewAccessToken().finally(() => {
+          pendingRefresh = null;
+        });
+        const accessToken = await pendingRefresh;
+        config.headers.Authorization = `Bearer ${accessToken}`;
+        return api(config);
+      } catch {
+        // Fall through to ending the session.
       }
     }
 
+    endSession();
     return Promise.reject(error);
   }
 );
@@ -82,6 +134,9 @@ api.interceptors.response.use(
 export const authStorage = {
   getToken() {
     return localStorage.getItem(TOKEN_KEY);
+  },
+  getRefreshToken() {
+    return localStorage.getItem(REFRESH_KEY);
   },
   getUser() {
     try {
@@ -91,12 +146,18 @@ export const authStorage = {
       return null;
     }
   },
-  setSession(accessToken, user) {
+  setSession(accessToken, user, refreshToken) {
     localStorage.setItem(TOKEN_KEY, accessToken);
     localStorage.setItem(USER_KEY, JSON.stringify(user));
+    if (refreshToken) {
+      localStorage.setItem(REFRESH_KEY, refreshToken);
+    } else {
+      localStorage.removeItem(REFRESH_KEY);
+    }
   },
   clear() {
     localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(REFRESH_KEY);
     localStorage.removeItem(USER_KEY);
   },
 };

@@ -4,9 +4,12 @@ import cors from "cors";
 import "./config/db.js";
 
 import { allowedFrontendOrigins, corsOriginDelegate } from "./config/cors.js";
+import appRoutes from "./routes/app.routes.js";
 import userRoutes from "./routes/user.routes.js";
 import messRoutes from "./routes/mess.routes.js";
 import transactionRoutes from "./routes/transaction.routes.js";
+import mealRoutes from "./routes/meal.routes.js";
+import summaryRoutes from "./routes/summary.routes.js";
 
 const app = express();
 
@@ -46,8 +49,12 @@ app.get("/health", (req, res) => {
   });
 });
 
+app.use("/api/v1/app", appRoutes);
 app.use("/api/v1", userRoutes);
 app.use("/api/v1/mess", messRoutes);
+// Meal and summary routes go first: transaction routes also match /:mess_id/:tid
+app.use("/api/v1/mess", mealRoutes);
+app.use("/api/v1/mess", summaryRoutes);
 app.use("/api/v1/mess", transactionRoutes);
 
 app.use((error, _req, res, _next) => {

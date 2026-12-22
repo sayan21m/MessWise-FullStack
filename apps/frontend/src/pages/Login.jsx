@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Lock, Mail } from "lucide-react";
 import { AuthHeader } from "../components/auth/AuthHeader";
 import { AuthFeedback } from "../components/auth/AuthFeedback";
@@ -18,7 +18,7 @@ export function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [remember, setRemember] = useState(false);
-  const [message, setMessage] = useState("");
+  const [message, setMessage] = useState(location.state?.notice || "");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -35,10 +35,7 @@ export function Login() {
     setLoading(true);
 
     try {
-      await login(email.trim(), password);
-      if (!remember) {
-        // Session still uses localStorage for API auth; remember is UI-only for now.
-      }
+      await login(email.trim(), password, remember);
       const redirectTo = location.state?.from || "/app";
       navigate(redirectTo, { replace: true });
     } catch (err) {
@@ -87,7 +84,9 @@ export function Login() {
             />
             Remember me
           </label>
-          <a href="/forgot-password">Forgot password?</a>
+          <Link to="/forgot-password" state={{ email: email.trim() }}>
+            Forgot password?
+          </Link>
         </div>
 
         <PrimaryButton loading={loading}>{loading ? "Signing in…" : "Sign in"}</PrimaryButton>

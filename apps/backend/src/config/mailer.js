@@ -74,8 +74,7 @@ async function sendViaMailjetApi({ from, to, subject, html, text }) {
   const messageId = message?.To?.[0]?.MessageID || message?.CustomID || `mailjet-${Date.now()}`;
 
   if (status && status !== "success") {
-    const err =
-      message?.Errors?.[0]?.ErrorMessage || `Mailjet status: ${status}`;
+    const err = message?.Errors?.[0]?.ErrorMessage || `Mailjet status: ${status}`;
     throw new Error(err);
   }
 

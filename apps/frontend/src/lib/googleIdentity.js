@@ -19,9 +19,13 @@ export function loadGoogleIdentity() {
     const existing = document.querySelector(`script[src="${GIS_SRC}"]`);
     if (existing) {
       existing.addEventListener("load", () => resolve(window.google), { once: true });
-      existing.addEventListener("error", () => reject(new Error("Failed to load Google Identity")), {
-        once: true,
-      });
+      existing.addEventListener(
+        "error",
+        () => reject(new Error("Failed to load Google Identity")),
+        {
+          once: true,
+        }
+      );
       return;
     }
 

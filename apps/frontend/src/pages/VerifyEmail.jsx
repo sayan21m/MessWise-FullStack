@@ -45,9 +45,7 @@ export function VerifyEmail() {
           subtitle="Email verification confirms your address before you sign in."
         />
 
-        <AuthFeedback tone={status === "missing" ? "error" : status}>
-          {message}
-        </AuthFeedback>
+        <AuthFeedback tone={status === "missing" ? "error" : status}>{message}</AuthFeedback>
 
         <div className="auth-switch">
           <Link to="/">Back to sign in</Link>

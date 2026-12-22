@@ -3,6 +3,7 @@ import { describe, expect, jest, test } from "@jest/globals";
 jest.unstable_mockModule("../src/services/email.service.js", () => ({
   sendVerificationEmail: jest.fn().mockResolvedValue("mock-verification-id"),
   sendMessInvitationEmail: jest.fn().mockResolvedValue("mock-invitation-id"),
+  sendPasswordResetEmail: jest.fn().mockResolvedValue("mock-reset-id"),
 }));
 
 const { default: request } = await import("supertest");

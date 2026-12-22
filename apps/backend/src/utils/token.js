@@ -1,4 +1,5 @@
 import jwt from "jsonwebtoken";
+import crypto from "node:crypto";
 
 const ACCESS_SECRET = process.env.JWT_ACCESS_SECRET;
 
@@ -22,4 +23,13 @@ export function verifyAccessToken(token) {
   return jwt.verify(token, ACCESS_SECRET, {
     algorithms: ["HS256"],
   });
+}
+
+export function hashToken(token) {
+  return crypto.createHash("sha256").update(token).digest("hex");
+}
+
+export function generateOpaqueToken() {
+  const token = crypto.randomBytes(32).toString("hex");
+  return { token, token_hash: hashToken(token) };
 }
